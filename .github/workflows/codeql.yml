@@ -4,8 +4,9 @@ name: CodeQL
 # target from the checkout and, here, built a dependency manifest instead of the
 # package ("CodeQL scanned 1 out of 164 Swift files"). The Swift job below builds the
 # code explicitly, so the analysis covers the library, the CLI and the apps.
-# Default setup has to be switched off in the repository settings for this workflow to
-# upload results.
+# This workflow replaces default setup: CodeQL default setup must stay switched off in the
+# repository settings, or GitHub refuses the upload ("CodeQL analyses from advanced
+# configurations cannot be processed when the default setup is enabled").
 
 on:
   pull_request:
