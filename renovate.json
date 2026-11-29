@@ -78,6 +78,29 @@
       "groupSlug": "swift-nio-non-major",
       "minimumReleaseAge": "7 days",
       "minimumReleaseAgeBehaviour": "timestamp-required"
+    },
+    {
+      "description": "Language runtimes and system tools on Ubuntu runners come from the Ubuntu APT repositories of ubuntu-latest and follow the Ubuntu LTS, so their maintenance and security updates arrive through APT, not through Renovate",
+      "matchPackageNames": [
+        "node",
+        "nodejs",
+        "python",
+        "python3",
+        "rust",
+        "rustc",
+        "cargo"
+      ],
+      "enabled": false,
+      "minimumReleaseAge": "7 days",
+      "minimumReleaseAgeBehaviour": "timestamp-required"
+    },
+    {
+      "description": "Workflow actions are pinned by commit SHA (config:best-practices) and recorded in actions.lock; Renovate runs gh actions-lock with --no-narrow",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "minimumReleaseAge": "7 days",
+      "minimumReleaseAgeBehaviour": "timestamp-required"
     }
   ],
   "vulnerabilityAlerts": {

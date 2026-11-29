@@ -32,6 +32,8 @@ jobs:
         run: swift test 2>&1 | tee .build/swift-test.log
       - name: CLI password prompt test
         run: python3 Tests/cli_password_prompt_test.py
+      - name: Ubuntu baseline test
+        run: python3 Tests/ubuntu_baseline_test.py
       - name: Mergify Test Engine Upload
         if: (success() || failure()) && (!github.event.pull_request || github.event.pull_request.head.repo.full_name == github.repository) && hashFiles('.build/swift-test.log') != ''
         env:
