@@ -9,6 +9,9 @@ exclude_docs = "agents/"
 nav = [
   { "Home" = "index.md" },
   { "Get started" = "getting-started.md" },
+  { "Architecture" = "architecture.md" },
+  { "Development" = "development.md" },
+  { "Security migration" = "security-migration.md" },
 ]
 extra_css = ["stylesheets/extra.css"]
 
