@@ -89,6 +89,10 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           queries: security-extended
+          # Debug logging for the Swift job: verbose tracer and extractor output, and the
+          # database and logs as a workflow artifact, to see which files are extracted and
+          # where the traced build spends its time. Switch off once the build is understood.
+          debug: ${{ matrix.language == 'swift' }}
 
       # The three app targets share most of their sources, so building each platform
       # covers App/ and App/TVApp. The packages were resolved by the build above.
