@@ -25,7 +25,10 @@ def toolchain_packages():
 class UbuntuBaseline(unittest.TestCase):
     def test_jobs_run_on_the_latest_runners(self):
         for name, text in WORKFLOWS.items():
-            for label in re.findall(r"runs-on:\s*(\S+)", text):
+            labels = re.findall(r"runs-on:\s*(\S+)", text)
+            # A matrix job names its runner in the matrix: check those labels instead.
+            labels = [label for label in labels if label != "${{"] + re.findall(r"runner:\s*(\S+)", text)
+            for label in labels:
                 self.assertIn(label, ("ubuntu-latest", "macos-latest"), f"{name} runs on {label}")
 
     def test_toolchains_are_not_installed_from_outside_the_ubuntu_archive(self):
