@@ -1,9 +1,9 @@
-# XcodeGen spec for Skerry.xcodeproj. Do not run xcodegen on this file
-# directly; on a Mac run:
+# XcodeGen spec for Skerry.xcodeproj. On a Mac run:
 #   brew install xcodegen
 #   sh App/generate-project.sh && open App/Skerry.xcodeproj
-# The script generates from project.dependencies.yml, which includes this
-# file and pins SwiftTerm to the exact version in App/Package.swift.
+# SwiftTerm is pinned exactly below and bumped by hand: Dependabot cannot read
+# an XcodeGen spec, and a second Package.swift for it made CodeQL's Swift
+# autobuild build that manifest instead of the package.
 # Signing is manual: DEVELOPMENT_TEAM and the provisioning profile names are
 # set per target below; certificates and profiles come from fastlane match.
 name: Skerry
@@ -18,7 +18,7 @@ options:
 packages:
   SwiftTerm:
     url: https://github.com/migueldeicaza/SwiftTerm
-    from: "1.99.3"
+    exactVersion: "1.99.3"
   # Kärnan (SSHCore) ligger i repo-roten en nivå upp.
   Skerry:
     path: ..
@@ -31,7 +31,6 @@ targets:
       - path: .
         excludes:
           - "project.yml"
-          - "Package.swift"
           - "*.md"
           - "*.entitlements"
           # Egen tv-target (Skerry-tvOS, sources: TVApp/) — utan denna
@@ -156,7 +155,6 @@ targets:
       - path: .
         excludes:
           - "project.yml"
-          - "Package.swift"
           - "*.md"
           - "Info.plist"
           - "*.entitlements"
