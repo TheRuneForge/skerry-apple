@@ -65,6 +65,11 @@ If a required check cannot be run, or a finding cannot be resolved, do not silen
 
 Do not subscribe to GitHub activity on pull requests (for example with `subscribe_pr_activity`), and do not start background monitors or polling loops to watch a PR. Check a PR's state only when asked, or once when it is directly needed to finish the task. If a subscription already exists, unsubscribe from it.
 
+## Toolchains
+
+- Toolchains on Ubuntu runners come from the Ubuntu APT repositories of `ubuntu-latest`, as unversioned packages, so the repository follows the Ubuntu LTS. Do not pin versions, name versioned packages or use `setup-*` actions for them. The macOS job uses the runner's own Xcode and Swift.
+- Read `docs/agents/ubuntu-baseline.md` before changing a runner label, a toolchain install or the Renovate rules.
+
 ## Reporting and context
 
 - Report only the result, and only when done or blocked. No progress updates, no recaps.
