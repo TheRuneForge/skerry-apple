@@ -69,12 +69,19 @@ jobs:
         if: matrix.language == 'swift'
         run: command -v xcodegen >/dev/null || brew install xcodegen
 
-      # Also before tracing: the tracer slows dependency resolution down a lot (the
-      # first output of a traced `swift build` came after 6 minutes, and computing one
-      # dependency version took 102 s against 8 s without it).
-      - name: Resolve Swift dependencies
+      # Everything the analysis does not need to look at is built before CodeQL starts
+      # tracing. Under the tracer the build was about 14 times slower (15 minutes against
+      # about one for `swift build` in the CI job): it printed nothing for 10 minutes and
+      # then extracted every dependency (swift-nio, swift-crypto, SwiftTerm...) as well.
+      # So the dependencies are built here, untraced, and the traced steps below touch
+      # only this repository's sources, which makes the build recompile just those.
+      - name: Build dependencies and apps without tracing
         if: matrix.language == 'swift'
-        run: swift package resolve --force-resolved-versions
+        run: |
+          set -euo pipefail
+          swift build --arch arm64 --force-resolved-versions
+          sh App/generate-project.sh
+          sh .github/scripts/build-apps.sh
 
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
@@ -82,30 +89,22 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           queries: security-extended
-          # Debug logging for the Swift job only: verbose tracer and extractor output, and
-          # the database and logs as a workflow artifact, to see which files are extracted.
-          debug: ${{ matrix.language == 'swift' }}
 
-      - name: Build the Swift package
-        if: matrix.language == 'swift'
-        run: swift build --arch arm64 --force-resolved-versions
-
-      # The Xcode project is generated and not committed. The three app targets share
-      # most of their sources, so build each platform to cover App/ and App/TVApp.
-      # One architecture only: GitHub's guidance for Swift builds, and half the work.
-      - name: Build the apps
+      # The three app targets share most of their sources, so building each platform
+      # covers App/ and App/TVApp. The packages were resolved by the build above.
+      - name: Build the apps (traced)
         if: matrix.language == 'swift'
         run: |
           set -euo pipefail
-          sh App/generate-project.sh
-          for target in "Skerry:generic/platform=iOS" "Skerry-macOS:generic/platform=macOS" "Skerry-tvOS:generic/platform=tvOS"; do
-            xcodebuild build \
-              -project App/Skerry.xcodeproj \
-              -scheme "${target%%:*}" \
-              -destination "${target#*:}" \
-              ARCHS=arm64 ARCH=arm64 ONLY_ACTIVE_ARCH=NO \
-              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
-          done
+          find App -name '*.swift' -exec touch {} +
+          sh .github/scripts/build-apps.sh -disableAutomaticPackageResolution
+
+      - name: Build the Swift package (traced)
+        if: matrix.language == 'swift'
+        run: |
+          set -euo pipefail
+          find Sources -name '*.swift' -exec touch {} +
+          swift build --arch arm64 --force-resolved-versions
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
