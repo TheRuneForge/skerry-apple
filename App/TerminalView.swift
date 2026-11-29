@@ -286,8 +286,10 @@ struct SkerryTerminal: TerminalRepresentable {
             // Lokal scroll/
             // markering ska alltid vinna på touch.
             view.allowMouseReporting = false
-            let t = view.getTerminal()
-            controller.start(cols: t.cols, rows: t.rows)
+            // SwiftTerm 1.99 (the 2.0 API) no longer exposes the Terminal: read a copy of
+            // the grid size from the view.
+            let size = view.terminalDimensions
+            controller.start(cols: size.cols, rows: size.rows)
         }
 
         /// Anropas av dismantleUIView/dismantleNSView när vyn tas bort ur
