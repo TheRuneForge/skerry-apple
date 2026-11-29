@@ -14,6 +14,36 @@ WORKFLOWS = {path.name: path.read_text() for path in sorted((ROOT / ".github" / 
 VERSIONED = re.compile(r"^(python3\.[0-9]+|rustc?-[0-9.]+|cargo-[0-9.]+|nodejs-[0-9]+|openjdk-[0-9]+)")
 
 
+def flow(value):
+    """The labels of a YAML scalar or flow list: `a`, `[a]` or `[a, 'b']`."""
+    value = re.sub(r"\s+#.*$", "", value.strip())
+    if value.startswith("[") and value.endswith("]"):
+        value = value[1:-1]
+        return [item.strip().strip("'\"") for item in value.split(",") if item.strip()]
+    return [value.strip("'\"")]
+
+
+def runner_labels(text):
+    """Every runner label a workflow's `runs-on` can take, with matrix references resolved.
+
+    A reference to a matrix key is replaced by every value that key has in the file; if the
+    file gives none, the labels cannot be checked and this raises instead of passing.
+    """
+    labels = []
+    for raw in re.findall(r"^\s*runs-on:[ \t]*(.+?)[ \t]*$", text, re.M):
+        for label in flow(raw):
+            reference = re.fullmatch(r"\$\{\{\s*matrix\.(\w+)\s*\}\}", label)
+            if not reference:
+                labels.append(label)
+                continue
+            key = reference.group(1)
+            values = [item for value in re.findall(rf"^\s*(?:-\s+)?{key}:[ \t]*(.+?)[ \t]*$", text, re.M) for item in flow(value)]
+            if not values:
+                raise ValueError(f"runs-on uses matrix.{key}, but the file gives no values for it")
+            labels += values
+    return labels
+
+
 def toolchain_packages():
     for name, text in WORKFLOWS.items():
         for line in text.splitlines():
@@ -25,11 +55,20 @@ def toolchain_packages():
 class UbuntuBaseline(unittest.TestCase):
     def test_jobs_run_on_the_latest_runners(self):
         for name, text in WORKFLOWS.items():
-            labels = re.findall(r"runs-on:\s*(\S+)", text)
-            # A matrix job names its runner in the matrix: check those labels instead.
-            labels = [label for label in labels if label != "${{"] + re.findall(r"runner:\s*(\S+)", text)
-            for label in labels:
+            for label in runner_labels(text):
                 self.assertIn(label, ("ubuntu-latest", "macos-latest"), f"{name} runs on {label}")
+
+    def test_runner_labels_are_resolved_from_the_matrix_and_never_skipped(self):
+        scalar = "runs-on: ubuntu-latest\n"
+        self.assertEqual(runner_labels(scalar), ["ubuntu-latest"])
+        matrix = "runs-on: ${{ matrix.runner }}\nmatrix:\n  include:\n    - runner: ubuntu-latest\n    - runner: [macos-latest, 'ubuntu-latest']\n"
+        self.assertEqual(runner_labels(matrix), ["ubuntu-latest", "macos-latest", "ubuntu-latest"])
+        self.assertEqual(runner_labels("runs-on: [ubuntu-latest]\n"), ["ubuntu-latest"])
+        # A matrix expression without values in the file cannot be checked: fail, do not pass.
+        with self.assertRaises(ValueError):
+            runner_labels("runs-on: ${{ matrix.os }}\n")
+        # Any other expression stays in the label and is rejected by the runner test.
+        self.assertEqual(runner_labels("runs-on: ${{ inputs.runner }}\n"), ["${{ inputs.runner }}"])
 
     def test_toolchains_are_not_installed_from_outside_the_ubuntu_archive(self):
         for name, text in WORKFLOWS.items():
