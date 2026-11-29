@@ -4,7 +4,6 @@ Toolchains come from the Ubuntu APT repositories as unversioned packages: within
 a release the package list is frozen, so they give the series the release ships,
 and the next release's series on their own when GitHub moves ubuntu-latest.
 """
-import json
 import pathlib
 import re
 import unittest
@@ -47,12 +46,14 @@ class UbuntuBaseline(unittest.TestCase):
         self.assertIn("!(source in ubuntu)", script, "every source that lists the installed version must be an Ubuntu source")
         self.assertIn("o=Ubuntu", script, "sources are recognised by Origin: the runner reaches the archive through mirror+file:")
 
-    def test_renovate_leaves_toolchains_to_apt_and_pins_action_digests(self):
-        config = json.loads((ROOT / "renovate.json").read_text())
-        toolchains = next((r for r in config["packageRules"] if "python3" in r.get("matchPackageNames", [])), None)
-        self.assertTrue(toolchains and toolchains["enabled"] is False)
-        self.assertIn("config:best-practices", config["extends"], "best practices pin action digests")
-        self.assertTrue(all(r.get("pinDigests") is not False for r in config["packageRules"]))
+    def test_dependabot_updates_actions_and_leaves_toolchains_to_apt(self):
+        self.assertFalse((ROOT / "renovate.json").exists(), "Dependabot is the only dependency tool")
+        config = (ROOT / ".github" / "dependabot.yml").read_text()
+        for ecosystem in ("github-actions", "swift", "pip"):
+            self.assertIn(f"package-ecosystem: {ecosystem}", config)
+        self.assertIn("cooldown:", config, "new releases wait before they are proposed")
+        for toolchain in ("apt", "nodejs", "python3", "rustc"):
+            self.assertNotIn(f"package-ecosystem: {toolchain}", config, "toolchains come from the Ubuntu archive")
 
     def test_every_action_is_pinned_by_a_full_commit_sha_with_a_version_comment(self):
         pattern = re.compile(r"^\s*(?:-\s+)?uses:\s*(\S+?)(?:\s+#\s*(\S.*))?$")

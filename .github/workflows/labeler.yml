@@ -56,7 +56,7 @@ jobs:
             // Labels that only the title decides. They are reconciled on every run
             // against the labels the pull request has now, so a run that was cancelled
             // or skipped cannot leave a stale one behind. Other labels are never
-            // removed. "security" and "dependencies" are also set by Renovate, so the
+            // removed. "security" and "dependencies" are also set by Dependabot, so the
             // title only decides them on pull requests written by a person.
             const titleOnly = ["enhancement", "bug", "breaking"];
 

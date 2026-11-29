@@ -4,7 +4,7 @@ import PackageDescription
 // Dependency manifest for Apple-app-only Swift packages.
 //
 // XcodeGen continues to generate the application project from project.yml.
-// This manifest makes SwiftTerm visible to Renovate's SwiftPM manager.
+// This manifest makes SwiftTerm visible to Dependabot's swift ecosystem (directory /App).
 let package = Package(
     name: "SkerryAppDependencies",
     dependencies: [

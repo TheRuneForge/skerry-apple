@@ -1,6 +1,6 @@
 # Ubuntu LTS baseline
 
-This page is for coding agents and maintainers. It explains how the repository gets its toolchains on Ubuntu runners, and why. Read it before you touch a runner label, a toolchain install or the Renovate rules.
+This page is for coding agents and maintainers. It explains how the repository gets its toolchains on Ubuntu runners, and why. Read it before you touch a runner label, a toolchain install or the Dependabot configuration.
 
 ## The rule
 
@@ -29,7 +29,7 @@ There is a window of roughly six months between Ubuntu publishing a new LTS and 
 
 ## How updates arrive
 
-The only updates the toolchains take are the ones Ubuntu publishes for the release: maintenance and security fixes from `<release>-updates` and `<release>-security`. That is what `apt update && apt upgrade` and unattended-upgrades install. Renovate does not manage them. For the requested packages the install gives what `apt update && apt upgrade` would; it does not upgrade other installed packages, nor dependencies that are already satisfied.
+The only updates the toolchains take are the ones Ubuntu publishes for the release: maintenance and security fixes from `<release>-updates` and `<release>-security`. That is what `apt update && apt upgrade` and unattended-upgrades install. Dependabot does not manage them: `.github/dependabot.yml` has no ecosystem for them. For the requested packages the install gives what `apt update && apt upgrade` would; it does not upgrade other installed packages, nor dependencies that are already satisfied.
 
 Every CI run starts with `apt-get update` and installs the packages, so it gets the newest fix available at that moment. Runners are ephemeral, so there is nothing to patch in place and no unattended-upgrades daemon is needed. CI does not run a general `apt-get upgrade`: the runner image has third-party APT sources, and a general upgrade would take updates from them as well. Instead `ubuntu-toolchain.sh` checks after the install every source `apt-cache policy` lists for each installed package version (the dpkg status row aside) and fails unless all of them have `Origin: Ubuntu` in their Release file. It recognises the origin from the Release file and not from the URL, because the runner reaches the archive through `mirror+file:/etc/apt/apt-mirrors.txt` and because a third-party source can have `ubuntu` in its URL. It checks what `apt-cache policy` reports, not the bytes that `dpkg` unpacked, and a third-party source that offers the same version fails the check even if APT took the package from Ubuntu.
 
@@ -60,7 +60,7 @@ Add a tool to this list only when it is genuinely missing from the Ubuntu archiv
 ## Things that go wrong
 
 - **The runner image has its own Python earlier on `PATH`** (the tool cache). The script appends `/usr/bin` to `GITHUB_PATH` so the packages it installs win. Keep that.
-- **Pin actions by commit SHA and keep `actions.lock` in step.** Write `uses: owner/repo@<40-character sha> # vX.Y.Z` and regenerate the lockfile with `gh actions-lock --no-narrow`. Without `--no-narrow` the tool rewrites the SHA to its tag, which Semgrep reports as a mutable tag. The lockfile then holds an entry keyed by the same SHA (the tag is its `ref`), which is what lets the workflow start; a SHA line without such an entry fails at startup. The SHA in the file is the reviewable receipt, the lockfile is the check GitHub makes at run time. Renovate pins digests (`config:best-practices`) and runs the lock tool with `--no-narrow` itself.
+- **Pin actions by commit SHA and keep `actions.lock` in step.** Write `uses: owner/repo@<40-character sha> # vX.Y.Z` and regenerate the lockfile with `gh actions-lock --no-narrow`. Without `--no-narrow` the tool rewrites the SHA to its tag, which Semgrep reports as a mutable tag. The lockfile then holds an entry keyed by the same SHA (the tag is its `ref`), which is what lets the workflow start; a SHA line without such an entry fails at startup. The SHA in the file is the reviewable receipt, the lockfile is the check GitHub makes at run time. Dependabot updates the SHA and its version comment when it bumps an action; check that `actions.lock` followed (`gh actions-lock --verify-local`) and regenerate it with `--no-narrow` if it did not.
 - **`docs/agents/` is excluded from the site** by `exclude_docs` in `zensical.toml`. Without it the page is published.
 
 ## When the runner moves to the next LTS
