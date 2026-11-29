@@ -24,9 +24,11 @@ on:
 permissions:
   contents: read
 
+# A new push must not cancel a run that is already going: the Swift job takes a long time
+# and its log is the evidence. The newer run waits for the older one to finish.
 concurrency:
   group: codeql-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   analyze:
@@ -68,6 +70,23 @@ jobs:
       - name: Install XcodeGen
         if: matrix.language == 'swift'
         run: command -v xcodegen >/dev/null || brew install xcodegen
+
+      # SwiftPM's package cache and the build products of the untraced build below, so that
+      # a run starts from the previous run's dependencies instead of fetching, resolving
+      # and compiling them again. The traced steps touch this repository's sources, so
+      # they still recompile and extract those.
+      - name: Cache Swift dependencies and build products
+        if: matrix.language == 'swift'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+            .build
+            ${{ runner.temp }}/derived-data
+          key: swift-codeql-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Package.resolved', 'Package.swift', 'App/project.yml') }}
+          restore-keys: |
+            swift-codeql-${{ runner.os }}-${{ runner.arch }}-
 
       # Everything the analysis does not need to look at is built before CodeQL starts
       # tracing. Under the tracer the build was about 14 times slower (15 minutes against

@@ -12,9 +12,10 @@ permissions:
   contents: read
   id-token: write
 
+# A push must not cancel a CI run that is already going; the newer run waits for it.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   test:
