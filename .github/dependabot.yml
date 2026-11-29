@@ -1,5 +1,5 @@
-# Dependabot replaces Renovate. Toolchains on Ubuntu runners come from the Ubuntu
-# archive (docs/agents/ubuntu-baseline.md), so they are not an ecosystem here.
+# Dependabot is the only dependency tool. Toolchains on Ubuntu runners come from the
+# Ubuntu archive (docs/agents/ubuntu-baseline.md), so they are not an ecosystem here.
 # Actions are pinned by commit SHA; Dependabot keeps the SHA and its version comment
 # in step. A new release waits 7 days before it is proposed (cooldown).
 version: 2
@@ -28,9 +28,7 @@ updates:
           - patch
 
   - package-ecosystem: swift
-    directories:
-      - "/"
-      - "/App"
+    directory: "/"
     schedule:
       interval: weekly
       day: monday
