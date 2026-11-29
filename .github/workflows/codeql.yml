@@ -62,6 +62,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # Before CodeQL starts tracing: under the tracer Homebrew runs as x86_64 and
+      # refuses to install into its arm64 prefix ("Cannot install under Rosetta 2").
+      - name: Install XcodeGen
+        if: matrix.language == 'swift'
+        run: command -v xcodegen >/dev/null || brew install xcodegen
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
@@ -83,7 +89,6 @@ jobs:
         if: matrix.language == 'swift'
         run: |
           set -euo pipefail
-          command -v xcodegen >/dev/null || brew install xcodegen
           sh App/generate-project.sh
           for target in "Skerry:generic/platform=iOS" "Skerry-macOS:generic/platform=macOS" "Skerry-tvOS:generic/platform=tvOS"; do
             xcodebuild build \
