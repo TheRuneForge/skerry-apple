@@ -4,7 +4,7 @@
 [project]
 site_name = "Skerry for Apple platforms"
 site_description = "An SSH and host-management app for macOS, iOS and tvOS, written in Swift."
-repo_url = "https://github.com/DataRunesmith/skerry-apple"
+repo_url = "https://github.com/TheRuneForge/skerry-apple"
 exclude_docs = "agents/"
 nav = [
   { "Home" = "index.md" },
