@@ -68,6 +68,9 @@ jobs:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
           queries: security-extended
+          # Debug logging for the Swift job only: verbose tracer and extractor output, and
+          # the database and logs as a workflow artifact, to see which files are extracted.
+          debug: ${{ matrix.language == 'swift' }}
 
       - name: Build the Swift package
         if: matrix.language == 'swift'
