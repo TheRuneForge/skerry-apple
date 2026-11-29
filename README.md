@@ -47,7 +47,7 @@ sh App/generate-project.sh
 open App/Skerry.xcodeproj
 ```
 
-Set your own bundle identifier and signing team in `App/project.yml` before running on a device. SwiftTerm is pinned in `App/Package.swift`, which the script reads. `App/fastlane` builds and uploads the iOS and tvOS apps to TestFlight.
+Set your own bundle identifier and signing team in `App/project.yml` before running on a device. SwiftTerm is pinned exactly in `App/project.yml` and bumped by hand. `App/fastlane` builds and uploads the iOS and tvOS apps to TestFlight.
 
 ## More
 

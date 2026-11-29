@@ -23,6 +23,10 @@ python3 Tests/ubuntu_baseline_test.py
 
 Toolchains on Ubuntu runners come from the Ubuntu archive; actions are pinned by commit SHA. See `docs/agents/ubuntu-baseline.md` and `docs/agents/repository-automation.md`.
 
+## Dependencies
+
+Dependabot updates the root `Package.swift`, the fastlane gems, the documentation tools and the workflow actions. SwiftTerm is the exception: it is pinned exactly in `App/project.yml`, which Dependabot cannot read, so bump it there by hand and regenerate the project (`sh App/generate-project.sh`). Do not add a second `Package.swift` for it: CodeQL's Swift autobuild would then build that manifest instead of the package.
+
 ## Documentation site
 
 `zensical.toml` configures the site and `requirements-docs.txt` pins zensical. Build it with:
