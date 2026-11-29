@@ -35,7 +35,7 @@ Public repositories keep details out of the issue: a Dependabot issue carries on
 
 ## Dependencies
 
-Renovate (`renovate.json`) updates Swift packages and workflow actions. It pins every action by commit SHA and runs `gh actions-lock --no-narrow` to keep `actions.lock` in step.
+Dependabot (`.github/dependabot.yml`) updates Swift packages (the root package; SwiftTerm is pinned in `App/project.yml` and bumped by hand), the Ruby gems of the fastlane setup, the documentation tools and workflow actions. It runs weekly, waits 7 days after a release (cooldown), groups minor and patch updates, labels the pull requests `dependencies` and assigns the owner. `swift-nio` is ignored on purpose: it is pinned exactly because newer releases fail to compile on Windows under Swift 6 strict concurrency. Dependabot cannot enable auto-merge here (that needs `pull_request_target`, which is switched off), so the owner merges its pull requests through the queue. After a bump of an action, check that `actions.lock` followed with `gh actions-lock --verify-local`.
 ## Workflow pins
 
 Every action is pinned by commit SHA with the version in a comment, and `.github/workflows/actions.lock` is keyed by the same SHA. After changing a `uses:` line run `gh actions-lock --no-narrow` and `gh actions-lock --verify-local`. The details are in `docs/agents/ubuntu-baseline.md` or, where that file does not exist yet, in the workflow comments.
