@@ -53,7 +53,6 @@ To look a package up yourself, read the package index of the suite, for example 
 
 - Xcode, Swift and Python on the macOS runner, from the runner image.
 - zensical and its theme, installed with `pip` into a virtual environment. Ubuntu's Python refuses `pip install` outside one (PEP 668).
-- `mergify-cli` and `xcbeautify`, installed on the macOS runner.
 - The Semgrep container and the workflow actions, pinned by commit SHA in the workflow and recorded in `actions.lock`.
 
 Add a tool to this list only when it is genuinely missing from the Ubuntu archive. Check the package index first.

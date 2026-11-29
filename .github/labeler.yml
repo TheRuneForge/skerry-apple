@@ -32,6 +32,5 @@ ci:
   - changed-files:
       - any-glob-to-any-file:
           - '.github/**'
-          - '.mergify.yml'
           - '.swiftformat'
           - '.swiftlint.yml'
