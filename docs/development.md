@@ -1,0 +1,41 @@
+# Development
+
+## Checks before a push
+
+```sh
+swift build
+swift test
+python3 Tests/cli_password_prompt_test.py
+python3 Tests/ubuntu_baseline_test.py
+```
+
+`.swiftlint.yml` and `.swiftformat` configure the lint and format rules.
+
+## Continuous integration
+
+| Workflow | Runs | What it does |
+| --- | --- | --- |
+| `ci.yml` | pull requests, merge queue, `main` | `swift build`, `swift test` and the two Python tests on `macos-latest` |
+| `security.yml` | pull requests, merge queue, `main`, weekly | Semgrep SAST with SARIF upload to code scanning; pull requests from forks upload no SARIF and get a text summary in the job log |
+| CodeQL | default setup | Code scanning for Swift, Python, JavaScript, Ruby and Actions |
+| `pages.yml` | pull requests, `main` | Builds the documentation with zensical; deploys it to GitHub Pages from `main` |
+| `labeler.yml`, `assign.yml`, `security-alert-issues.yml` | pull requests, issues, schedule | Labels, assignees and security alert issues |
+
+Toolchains on Ubuntu runners come from the Ubuntu archive; actions are pinned by commit SHA. See `docs/agents/ubuntu-baseline.md` and `docs/agents/repository-automation.md`.
+
+## Documentation site
+
+`zensical.toml` configures the site and `requirements-docs.txt` pins zensical. Build it with:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+pip install --no-deps -r requirements-docs.txt
+zensical build --clean --strict
+```
+
+`docs/agents/` is excluded from the site.
+
+## Merging
+
+Squash merges only, through GitHub's merge queue, with signed commits and code-owner review for workflow changes. Enable auto-merge on the pull request and let the queue merge it.
