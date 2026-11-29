@@ -68,6 +68,13 @@ jobs:
         if: matrix.language == 'swift'
         run: command -v xcodegen >/dev/null || brew install xcodegen
 
+      # Also before tracing: the tracer slows dependency resolution down a lot (the
+      # first output of a traced `swift build` came after 6 minutes, and computing one
+      # dependency version took 102 s against 8 s without it).
+      - name: Resolve Swift dependencies
+        if: matrix.language == 'swift'
+        run: swift package resolve
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
