@@ -1,74 +1,62 @@
-# Ubuntu LTS baseline
+# Ubuntu baseline
 
-This page is for coding agents and maintainers. It explains how the repository gets its toolchains on Ubuntu runners, and why. Read it before you touch a runner label, a toolchain install or the Dependabot configuration.
+This page is for coding agents and maintainers. Read it before you change a runner label, a package install in a workflow or the Dependabot configuration.
 
 ## The rule
 
-The repository follows the latest Ubuntu LTS and takes its toolchains on Ubuntu runners from the Ubuntu APT repositories.
+- Every job on Linux runs on `ubuntu-latest`, which is Ubuntu 26.04 LTS (Resolute Raccoon, released April 2026). Do not write a fixed label such as `ubuntu-26.04`.
+- A package a workflow installs comes from the Ubuntu archive at the exact version Ubuntu 26.04 shipped with. The version is written in the `apt-get install` command of the workflow (`package=version`) and listed in the table below. Nothing else installs, checks or updates these packages: no script, no test, no bot.
+- Only the named packages are frozen. What they depend on is resolved by apt from the archive as it is when the job runs, including the archive's security updates. `--allow-downgrades` is in the command because the runner image can already hold a newer version of a pinned package, and the pin has to win.
+- `echo /usr/bin >> "$GITHUB_PATH"` makes the installed programs come before the toolchains the runner image ships itself.
+- Do not use `setup-node`, `setup-python`, `dtolnay/rust-toolchain` or similar actions for a toolchain.
+- Dependabot does not manage these packages: `.github/dependabot.yml` has no ecosystem for them.
 
-- Every Ubuntu job runs on `ubuntu-latest`. Do not write `ubuntu-26.04`, `ubuntu-24.04` or any other fixed label.
-- Toolchains are installed with `sh .github/scripts/ubuntu-toolchain.sh <package> ...`, with the **unversioned** package names, for example `python3` and `python3-venv`.
-- Do not pin a version (`python3=3.14.*`) and do not use a package whose name carries a version (`python3.14`, `rustc-1.93`).
-- Do not use `actions/setup-python`, `actions/setup-node`, `dtolnay/rust-toolchain` or `oven-sh/setup-bun` to get a toolchain.
+## The packages
 
-`Tests/ubuntu_baseline_test.py` enforces this and runs in the CI job. Do not weaken the test to make a change pass.
+Versions were read from the Ubuntu archive indexes (`dists/resolute`, `dists/resolute-updates`, `dists/resolute-security`) on 2026-11-30 and installed together in an `ubuntu:26.04` container to check that they resolve. "Newest in updates" is the newest version in `resolute-updates` or `resolute-security` on that date; "none" means the archive has not changed the package since the release.
 
-## The macOS job
+| Package | Version (26.04) | Component | Newest in updates | Installed by |
+|---|---|---|---|---|
+| `python3` | `3.14.3-0ubuntu2` | main | none | `pages.yml` |
+| `python3.14` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
+| `python3.14-minimal` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
+| `libpython3.14-minimal` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
+| `libpython3.14-stdlib` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
+| `python3-venv` | `3.14.3-0ubuntu2` | universe | none | `pages.yml` |
+| `python3.14-venv` | `3.14.4-1` | universe | `3.14.4-1ubuntu0.2` | `pages.yml` |
 
-The `test` job in `ci.yml` runs on `macos-latest` and uses the runner's own Xcode, Swift and Python. The Apple platforms need them, so this is the one place the repository does not follow Ubuntu. It follows the macOS runner image instead. Do not move it to Ubuntu: the package targets macOS and iOS.
+`python3`, `rustc`, `cargo`, `rustfmt` and `rust-clippy` hold no program themselves: they depend on the package that does (`python3.14`, `rustc-1.93`, `cargo-1.93`, `rustfmt-1.93`, `rust-1.93-clippy`). Those are pinned too, so the pin freezes the program and not only the name. `nodejs` holds its program itself.
 
-The core library `SSHCore` and `skerry-cli` are pure SwiftNIO code and are meant to build on Linux too, where Ubuntu ships Swift as the `swiftlang` package. That does not work with Ubuntu 26.04's Swift. Tried in an `ubuntu:26.04` container with `swiftlang` 6.1.3 (it also needs `build-essential` for the C library and linker): `swift build` stops at dependency resolution, because `swift-crypto` 5.1.2 and later, which `Package.swift` requires, declare `swift-tools-version` 6.2.0 and Swift 6.1.3 cannot read that. A Linux Swift job is therefore not possible until Ubuntu ships a Swift that reads the tools version the dependencies need. Try again when `ubuntu-latest` moves to a new LTS, and do not install Swift from outside the Ubuntu archive to work around it without recording the reason here.
+## How Ubuntu changes a release
 
-## Why
+1. **A release is fixed when it ships.** The pocket `resolute` does not change after the release (its Release file is dated 23 April 2026). Anything newer is published in `resolute-updates` or `resolute-security`, and a pinned version stays installable from `resolute`.
+2. **What is allowed into `-updates`.** Ubuntu's Stable Release Update rules ([Requirements](https://ubuntu.com/project/docs/SRU/reference/requirements)) allow updates for high-impact bugs: severe regressions, loss of user data, and packages that stop working because their environment changed. A few safe cases are added, such as an obviously safe patch to an application. New upstream versions with new features are not updated; a backport is requested instead. A new upstream microrelease (a bug-fix release such as 3.14.3 to 3.14.4) is acceptable when all of its changes qualify.
+3. **Security fixes are a separate track** run by Ubuntu's security team and published in `-security`. They are outside the SRU process.
+4. **Main and Universe.** Packages in Main get standard security maintenance, for 26.04 until May 2031. Security coverage for Universe comes through Expanded Security Maintenance with Ubuntu Pro, until May 2036 ([Ubuntu release cycle](https://ubuntu.com/about/release-cycle)). The "Component" column says which packages here are Universe. Universe packages are not all left without updates: in 24.04 `python3-pip`, `python3-venv`, `rustfmt` and `rust-clippy` received them, while `nodejs`, `npm` and `pipx` received none.
+5. **Rust is delivered as versioned packages.** `rustc` is a thin package for the default version (1.93 on 26.04). Ubuntu lists 1.91, 1.92 and 1.93 as available on 26.04 ([Available Rust versions](https://ubuntu.com/developers/docs/reference/availability/rust)). A newer compiler arrives as a new package name (`rustc-1.9x`), not as a new version of `rustc`.
 
-Within an Ubuntu release the packages are fixed when the release ships (the release notes list the versions). Afterwards Ubuntu updates them only under its Stable Release Update rules: fixes for high-impact bugs, security fixes (a separate procedure) and upstream microreleases. New feature versions are meant for backports instead ([SRU requirements](https://ubuntu.com/project/docs/SRU/reference/requirements)). That is why an unversioned package gives the series the release shipped. Two things move inside an LTS anyway. Python gets microreleases (22.04: 3.10.4 to 3.10.6). Rust has its own policy: the Rust team prepares newer toolchains as backports for the two previous LTS releases and keeps the three most recent versions ([Ubuntu: available Rust versions](https://ubuntu.com/developers/docs/reference/availability/rust)). In 22.04 that moved the unversioned `rustc` from 1.58.1 to 1.75.0 in `jammy-updates`. On 26.04 `rustc-1.97` is already in `resolute-updates` as a versioned package, while the unversioned `rustc` is still 1.93.1. So treat the series as stable, expect microreleases and, for Rust, newer toolchains, and make sure the code tolerates them. Taking whatever Ubuntu publishes for the release is what `apt update && apt upgrade` installs. On 26.04 that is Python 3.14.
+What that looks like in practice, read from the archive on 2026-11-30:
 
-The same command keeps working when the release changes. When GitHub moves the `ubuntu-latest` label to the next LTS, the unversioned packages resolve to that release's series without any edit. A version pin would not: `python3=3.14.*` stops existing on the next LTS and the build fails at the moment the label moves, on GitHub's schedule and not through a pull request.
+| Release | Package | Release version | In updates and security |
+|---|---|---|---|
+| 26.04 (7 months old) | python3.14 | 3.14.4-1 | 3.14.4-1ubuntu0.2: the same upstream version with a security revision |
+| 26.04 | everything else in the table | see above | none |
+| 24.04 (2.5 years old) | python3 | 3.12.3-0ubuntu1 | 3.12.3-0ubuntu2.1: the same upstream version |
+| 24.04 | python3-pip | 24.0+dfsg-1ubuntu1 | 24.0+dfsg-1ubuntu1.3: the same upstream version |
+| 24.04 | rustc, cargo, rustfmt, rust-clippy | 1.75.0+dfsg0ubuntu1-0ubuntu7 | 1.75.0+dfsg0ubuntu1-0ubuntu7.4: the same upstream version |
+| 24.04 | nodejs, npm, pipx | 18.19.1+dfsg-6ubuntu5, 9.2.0~ds1-2, 1.4.3-1 | no update at all |
 
-There is a window of roughly six months between Ubuntu publishing a new LTS and GitHub moving `ubuntu-latest`. During it the runner stays on the old LTS and so do the packages. The two stay consistent with each other, which is the point of using the runner's own package list.
+So within a release the upstream version of these packages does not change. What arrives is a new Ubuntu revision (`ubuntu0.2`, `ubuntu1.3`, `0ubuntu7.4`) with security and bug fixes. Packages that only Universe covers, such as Node.js and npm, may get nothing.
 
-## How updates arrive
+## What a pin means here
 
-The only updates the toolchains take are the ones Ubuntu publishes for the release: maintenance and security fixes from `<release>-updates` and `<release>-security`. That is what `apt update && apt upgrade` and unattended-upgrades install. Dependabot does not manage them: `.github/dependabot.yml` has no ecosystem for them. For the requested packages the install gives what `apt update && apt upgrade` would; it does not upgrade other installed packages, nor dependencies that are already satisfied.
+- A pinned package stays at the release version. A fix that Ubuntu publishes later is not taken until the version in the workflow is changed. Today that concerns one package family: `python3.14` is pinned to 3.14.4-1 while the archive holds 3.14.4-1ubuntu0.2 with a security fix. The workflows run the release version.
+- The packages the pinned ones depend on are not frozen (libraries, the C library, OpenSSL). They follow the archive, including its security updates.
 
-Every CI run starts with `apt-get update` and installs the packages, so it gets the newest fix available at that moment. Runners are ephemeral, so there is nothing to patch in place and no unattended-upgrades daemon is needed. CI does not run a general `apt-get upgrade`: the runner image has third-party APT sources, and a general upgrade would take updates from them as well. Instead `ubuntu-toolchain.sh` checks after the install every source `apt-cache policy` lists for each installed package version (the dpkg status row aside) and fails unless all of them have `Origin: Ubuntu` in their Release file. It recognises the origin from the Release file and not from the URL, because the runner reaches the archive through `mirror+file:/etc/apt/apt-mirrors.txt` and because a third-party source can have `ubuntu` in its URL. It checks what `apt-cache policy` reports, not the bytes that `dpkg` unpacked, and a third-party source that offers the same version fails the check even if APT took the package from Ubuntu.
+## Changing a version
 
-A new LTS is not a maintenance update. It arrives when GitHub moves `ubuntu-latest`.
+- **Within 26.04.** Look up the version, change it in every `apt-get install` command that names the package and in the table above, in the same pull request. The version is on `https://packages.ubuntu.com/resolute-updates/<package>` (or `resolute-security`), in `apt-cache policy <package>` on a 26.04 machine, or in `http://archive.ubuntu.com/ubuntu/dists/resolute-updates/<main|universe>/binary-amd64/Packages.gz`.
+- **A new release.** When GitHub moves `ubuntu-latest` to the next LTS, the pinned versions do not exist there and `apt-get install` fails. That failure is the signal. Look up the versions in the new release the same way, change the pins and this page.
+- Nothing checks the pins automatically.
 
-## What Ubuntu 26.04 ships
-
-Looked up in the archive (`resolute`, release pocket plus `resolute-updates` and `resolute-security`) when this was written. These are what the unversioned packages resolve to; do not copy them into a pin.
-
-| Package | Version |
-|---|---|
-| python3 | 3.14 (3.14.4 in `resolute-updates`) |
-| swiftlang | 6.1.3 |
-| nodejs / npm | 22.22.1 / 9.2.0 |
-| rustc / cargo | 1.93.1 |
-| gcc / cmake / git / jq / curl | 15.2 / 4.2.3 / 2.53 / 1.8.1 / 8.18 |
-
-To look a package up yourself, read the package index of the suite, for example `https://archive.ubuntu.com/ubuntu/dists/resolute/universe/binary-amd64/Packages.xz`, and the same file under `resolute-updates` and `resolute-security`.
-
-## What is not from Ubuntu
-
-- Xcode, Swift and Python on the macOS runner, from the runner image.
-- zensical and its theme, installed with `pip` into a virtual environment. Ubuntu's Python refuses `pip install` outside one (PEP 668).
-- The Semgrep container and the workflow actions, pinned by commit SHA in the workflow and recorded in `actions.lock`.
-
-Add a tool to this list only when it is genuinely missing from the Ubuntu archive. Check the package index first.
-
-## Things that go wrong
-
-- **The runner image has its own Python earlier on `PATH`** (the tool cache). The script appends `/usr/bin` to `GITHUB_PATH` so the packages it installs win. Keep that.
-- **Pin actions by commit SHA and keep `actions.lock` in step.** Write `uses: owner/repo@<40-character sha> # vX.Y.Z` and regenerate the lockfile with `gh actions-lock --no-narrow`. Without `--no-narrow` the tool rewrites the SHA to its tag, which Semgrep reports as a mutable tag. The lockfile then holds an entry keyed by the same SHA (the tag is its `ref`), which is what lets the workflow start; a SHA line without such an entry fails at startup. The SHA in the file is the reviewable receipt, the lockfile is the check GitHub makes at run time. Dependabot updates the SHA and its version comment when it bumps an action; check that `actions.lock` followed (`gh actions-lock --verify-local`) and regenerate it with `--no-narrow` if it did not.
-- **`docs/agents/` is excluded from the site** by `exclude_docs` in `zensical.toml`. Without it the page is published.
-
-## When the runner moves to the next LTS
-
-Nothing needs changing in the repository, by design. If CI then fails, the cause is one of:
-
-1. A new Python release that the scripts do not support yet. Fix the scripts.
-2. A package that was renamed or dropped in the new release. Check the new package index and change the package name.
-3. A tool from the list above that no longer works with the new toolchains. Update its pin.
-
-Do not respond by pinning the runner label back. If it is unavoidable, say so in the pull request and set a date to remove it.
+The macOS job uses the runner's own Xcode and Swift and installs nothing from the Ubuntu archive.

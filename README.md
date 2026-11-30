@@ -7,7 +7,7 @@ An SSH and host-management app for macOS, iOS and tvOS, written in Swift. The SS
 | Core library | `Sources/SSHCore` | SSH shell and exec, SFTP, port forwarding, SOCKS proxy, host and key handling, Telnet, serial, WireGuard profiles, S3 storage, integrations with server software, encrypted sync |
 | Command-line client | `Sources/skerry-cli` | A small client that exercises the core against a real server |
 | Apple app | `App/` | SwiftUI app for iOS and macOS, with a separate tvOS app in `App/TVApp`, built in Xcode with SwiftTerm as the terminal |
-| Tests | `Tests/` | `SSHCoreTests` (XCTest), a CLI password-prompt test, a workflow baseline test and prototype tests |
+| Tests | `Tests/` | `SSHCoreTests` (XCTest), a CLI password-prompt test and prototype tests |
 | Documentation | `docs/` | The documentation site; `docs/agents/` holds notes for coding agents and is not published |
 
 The Linux, Windows and Android apps live in their own repositories and share no code with this package.
@@ -20,7 +20,6 @@ Requires Swift 6.1 or newer.
 swift build
 swift test
 python3 Tests/cli_password_prompt_test.py
-python3 Tests/ubuntu_baseline_test.py
 ```
 
 `SSHCore` and `skerry-cli` also build on Linux. The package targets macOS 13 and iOS 16; the app targets iOS 17, macOS 14 and tvOS 17.

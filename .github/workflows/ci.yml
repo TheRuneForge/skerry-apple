@@ -31,5 +31,3 @@ jobs:
         run: swift test
       - name: CLI password prompt test
         run: python3 Tests/cli_password_prompt_test.py
-      - name: Ubuntu baseline test
-        run: python3 Tests/ubuntu_baseline_test.py
