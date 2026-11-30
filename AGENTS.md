@@ -68,7 +68,7 @@ Do not subscribe to GitHub activity on pull requests (for example with `subscrib
 
 ## Toolchains
 
-- Toolchains on Ubuntu runners come from the Ubuntu APT repositories of `ubuntu-latest`, as unversioned packages, so the repository follows the Ubuntu LTS. Do not pin versions, name versioned packages or use `setup-*` actions for them. The macOS job uses the runner's own Xcode and Swift.
+- Toolchains on Ubuntu runners are Ubuntu packages pinned to the version Ubuntu 26.04 LTS shipped with. The version is written as `package=version` in the `apt-get install` step of the workflow and listed in `docs/agents/ubuntu-baseline.md`; no script installs or checks them. Do not use `setup-*` actions for them. The macOS job uses the runner's own Xcode and Swift.
 - Read `docs/agents/ubuntu-baseline.md` before changing a runner label, a toolchain install or the Dependabot configuration.
 
 ## Reporting and context
