@@ -6,6 +6,11 @@
 - Do exactly what is asked. No extra files, lines, steps or config.
 - Repo-specific rules: see REPO.md.
 
+## Toolchains
+
+- Toolchains on Ubuntu runners are Ubuntu packages pinned to the version Ubuntu 26.04 LTS shipped with. The version is written as `package=version` in the `apt-get install` step of the workflow and listed in `docs/agents/ubuntu-baseline.md`; no script installs or checks them. Do not use `setup-*` actions for them. The macOS job uses the runner's own Xcode and Swift.
+- Read `docs/agents/ubuntu-baseline.md` before changing a runner label, a toolchain install or the Dependabot configuration.
+
 ## Workflow
 
 - Never work around rulesets, checks or branch rules.
@@ -65,11 +70,6 @@ If a required check cannot be run, or a finding cannot be resolved, do not silen
 ### 3. No PR activity subscriptions
 
 Do not subscribe to GitHub activity on pull requests (for example with `subscribe_pr_activity`), and do not start background monitors or polling loops to watch a PR. Check a PR's state when asked, when it is directly needed to finish the task, or at the moments the routine in `docs/agents/repository-automation.md` names. Each check is a single read, never a subscription, monitor or loop. If a subscription already exists, unsubscribe from it.
-
-## Toolchains
-
-- Toolchains on Ubuntu runners are Ubuntu packages pinned to the version Ubuntu 26.04 LTS shipped with. The version is written as `package=version` in the `apt-get install` step of the workflow and listed in `docs/agents/ubuntu-baseline.md`; no script installs or checks them. Do not use `setup-*` actions for them. The macOS job uses the runner's own Xcode and Swift.
-- Read `docs/agents/ubuntu-baseline.md` before changing a runner label, a toolchain install or the Dependabot configuration.
 
 ## Reporting and context
 
