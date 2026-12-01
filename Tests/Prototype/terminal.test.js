@@ -9,7 +9,12 @@ const scriptFile = path.join(__dirname, '../../docs/prototype/skerry-gui.js');
 const pageFile = path.join(__dirname, '../../docs/prototype/skerry-gui.html');
 
 test('the prototype page loads the script the tests run', () => {
-  const html = fs.readFileSync(pageFile, 'utf8');
+  let html = fs.readFileSync(pageFile, 'utf8');
+  // Drop HTML comments first: a commented-out script element does not load.
+  for (let open = html.indexOf('<!--'); open !== -1; open = html.indexOf('<!--')) {
+    const close = html.indexOf('-->', open + 4);
+    html = html.slice(0, open) + (close === -1 ? '' : html.slice(close + 3));
+  }
   const sources = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map((match) => path.resolve(path.dirname(pageFile), match[1]));
   assert.deepEqual(sources, [scriptFile]);
 });

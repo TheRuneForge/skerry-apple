@@ -66,7 +66,7 @@ public enum ArchiveOperations {
                     raise ValueError("Unsupported tar member type")
             archive.extractall(path=".", members=members, filter=safe_filter)
         """#
-        return "cd \(shellQuote(directory)) && python3 -c \(shellQuote(script)) \(shellQuote("./" + archiveName))"
+        return "cd \(shellQuote(directory)) && python3 -I -c \(shellQuote(script)) \(shellQuote("./" + archiveName))"
     }
 
     /// `zip`, till skillnad från `tar -f`, tar arkivnamnet som ett RENT
@@ -159,7 +159,7 @@ public enum ArchiveOperations {
             finally:
                 os.close(root)
         """#
-        return "cd \(shellQuote(directory)) && python3 -c \(shellQuote(script)) \(shellQuote("./" + archiveName))"
+        return "cd \(shellQuote(directory)) && python3 -I -c \(shellQuote(script)) \(shellQuote("./" + archiveName))"
     }
 
     // MARK: - Körning över SSH

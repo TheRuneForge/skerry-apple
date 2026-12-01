@@ -39,7 +39,7 @@ public struct SOCKSConnectRequest: Equatable {
 /// skrivs (se `completeSOCKSConnect` nedan för varför ordningen spelar roll)
 /// — `SOCKSHandshakeHandler` hanterar bara handskakningen, aldrig den
 /// faktiska datareläningen.
-final class SOCKSHandshakeHandler: ChannelInboundHandler {
+final class SOCKSHandshakeHandler: ChannelInboundHandler, RemovableChannelHandler {
     typealias InboundIn = ByteBuffer
     typealias OutboundOut = ByteBuffer
 
@@ -332,19 +332,26 @@ extension SSHSession {
                     let (ours, theirs) = GlueHandler.matchedPair()
                     try inboundChannel.pipeline.syncOperations.addHandler(ours)
                     try sshChildChannel.pipeline.syncOperations.addHandler(theirs)
-                    // Removing the handshake handler replays any bytes the client sent early.
-                    try inboundChannel.pipeline.syncOperations.removeHandler(name: SOCKSHandshakeHandler.handlerName)
                 } catch {
                     inboundChannel.close(promise: nil)
                     return
                 }
-                _ = inboundChannel.setOption(ChannelOptions.autoRead, value: true)
-                // REP 0x00 (lyckades), ATYP 0x01 (IPv4), BND.ADDR/PORT 0.0.0.0:0
-                // — vi binder ingen egen socket (tunnlar bara), så en meningsfull
-                // bind-adress finns inte; 0.0.0.0:0 är den vedertagna platshållaren.
-                var reply = inboundChannel.allocator.buffer(capacity: 10)
-                reply.writeBytes([0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0])
-                inboundChannel.writeAndFlush(reply, promise: nil)
+                // Removing the handshake handler replays any bytes the client sent early into
+                // the glue pair. The handler is a `RemovableChannelHandler`, so this completes
+                // at once on this event loop; only then are reads resumed and the reply written.
+                inboundChannel.pipeline.removeHandler(name: SOCKSHandshakeHandler.handlerName).whenComplete { removal in
+                    guard case .success = removal else {
+                        inboundChannel.close(promise: nil)
+                        return
+                    }
+                    _ = inboundChannel.setOption(ChannelOptions.autoRead, value: true)
+                    // REP 0x00 (lyckades), ATYP 0x01 (IPv4), BND.ADDR/PORT 0.0.0.0:0
+                    // — vi binder ingen egen socket (tunnlar bara), så en meningsfull
+                    // bind-adress finns inte; 0.0.0.0:0 är den vedertagna platshållaren.
+                    var reply = inboundChannel.allocator.buffer(capacity: 10)
+                    reply.writeBytes([0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0])
+                    inboundChannel.writeAndFlush(reply, promise: nil)
+                }
             case .failure:
                 // REP 0x01 (generellt fel) — täcker in både avvisad anslutning
                 // och andra createChannel-fel utan att försöka mappa varje

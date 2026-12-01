@@ -136,8 +136,12 @@ public enum ExternalBinaryFetcher {
     private static func readCached(_ url: URL) -> Data? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
-        let data = (try? handle.read(upToCount: BoundedBinaryDownload.limit + 1)) ?? Data()
-        return data.count <= BoundedBinaryDownload.limit ? data : nil
+        do {
+            let data = try handle.read(upToCount: BoundedBinaryDownload.limit + 1) ?? Data()
+            return data.count <= BoundedBinaryDownload.limit ? data : nil
+        } catch {
+            return nil // an unreadable file is not a cache hit
+        }
     }
 
     static func sha256Hex(_ data: Data) -> String {

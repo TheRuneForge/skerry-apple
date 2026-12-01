@@ -249,7 +249,7 @@ public actor S3Client {
             if let token { query.append(("continuation-token", token)) }
             let (data, response) = try await request(method: "GET", pathSegments: [bucket], queryItems: query)
             try requireSuccess(data, response)
-            let page = S3XMLParser.parseObjectsPage(data)
+            let page = try S3XMLParser.parseObjectsPage(data)
             objects += page.objects
             guard page.truncated else { return objects }
             // A truncated page must carry a token that has not been used yet; anything else is a
@@ -383,15 +383,16 @@ enum S3XMLParser {
     }
 
     static func parseObjects(_ data: Data) -> [S3Object] {
-        parseObjectsPage(data).objects
+        (try? parseObjectsPage(data))?.objects ?? []
     }
 
     /// `truncated` is the response's `IsTruncated`; `nextToken` is nil when the token is missing or empty.
-    static func parseObjectsPage(_ data: Data) -> (objects: [S3Object], truncated: Bool, nextToken: String?) {
+    static func parseObjectsPage(_ data: Data) throws -> (objects: [S3Object], truncated: Bool, nextToken: String?) {
         let delegate = ObjectsDelegate()
         let parser = XMLParser(data: data)
         parser.delegate = delegate
-        _ = parser.parse()
+        // Invalid XML must not look like a complete listing.
+        guard parser.parse() else { throw S3Error.malformedResponse }
         let token = delegate.nextToken.trimmingCharacters(in: .whitespacesAndNewlines)
         let truncated = delegate.isTruncated.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "true"
         return (delegate.objects, truncated, token.isEmpty ? nil : token)
