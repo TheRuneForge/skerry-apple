@@ -24,7 +24,7 @@ For the exact version of one package, use `https://packages.ubuntu.com/resolute/
 
 ## The packages
 
-Versions were read from the Ubuntu archive indexes (`dists/resolute`, `dists/resolute-updates`, `dists/resolute-security`) on 2026-11-30 and installed together in an `ubuntu:26.04` container to check that they resolve. "Newest in updates" is the newest version in `resolute-updates` or `resolute-security` on that date; "none" means the archive has not changed the package since the release.
+Versions were read from the Ubuntu archive indexes (`dists/resolute`, `dists/resolute-updates`, `dists/resolute-security`) on 2026-11-30. The install itself is checked by the Pages job on every run; the `3.14.*` wildcard is accepted as a risk, because a mismatch between the patch levels of the pinned family fails that job instead of passing silently (see "Changing a version"). "Newest in updates" is the newest version in `resolute-updates` or `resolute-security` on that date; "none" means the archive has not changed the package since the release.
 
 | Package | Pinned | Version in the 26.04 release | Component | Newest in updates | Installed by |
 |---|---|---|---|---|---|

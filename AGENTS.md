@@ -7,7 +7,7 @@
 - Commit only when the change is worth committing. Prefer one coherent commit to several small ones.
 - Open every pull request as a draft. While it is a draft, run your own checks on it: tests, linters, a code review and a security review.
 - Mark the pull request "Ready for review" and turn on auto-merge (squash) on it in the same step, and only when all of this is true: the code review and the security review have run on the draft, every check on it is green, none of them has a finding left, and you are satisfied with the code and its purpose.
-- Fix a finding with a code change. Resolve a thread only when the finding is fixed, or shown to be wrong with evidence. A policy decision stays open for the owner.
+- Fix a finding with a code change. Resolve a thread only when the finding is fixed, or shown to be wrong with evidence. A finding that is a policy decision (a ruleset or a rule in this file) is reported to the owner and left open, not decided by you.
 - A fix for a finding, a review comment, a merge conflict or a failed check goes into the pull request where the problem is, as one commit per round. Nothing else is pushed to a pull request that is ready for review or has auto-merge on: no new scope, and no commit from a bot that wants to be clever. That is a new pull request.
 - A pull request gets at most two fix rounds. In the third round, read every review, finding, conflict, failed check and log first. Then close the pull request and its branch, and rewrite the whole change from scratch on a new branch with a new draft pull request, using what the two attempts taught.
 - Do exactly what is asked. No extra files, tools, languages or rule changes without asking first.
