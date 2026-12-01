@@ -4,7 +4,7 @@ What the repository does by itself, and what it needs from the owner. Read this 
 
 ## Merging
 
-- When a pull request is ready, enable auto-merge on it (`gh pr merge --auto --squash`). The queue updates the branch against `main`, runs the checks on the merge group and merges when everything is green.
+- When the content of a pull request is final, enable auto-merge on it (`gh pr merge --auto --squash`). Marking it ready for review does not by itself mean it is final. The queue updates the branch against `main`, runs the checks on the merge group and merges when everything is green.
 - A pull request that changes `.github/workflows/`, the scripts they run in `.github/scripts/` or `.github/CODEOWNERS` itself needs a review by the owner named in `.github/CODEOWNERS`. Nothing else is covered, so other changes need no code-owner review.
 - The ruleset lives in the repository settings, not in a file. A workflow that gates a merge must also trigger on `merge_group`, or the queue never sees its result.
 
