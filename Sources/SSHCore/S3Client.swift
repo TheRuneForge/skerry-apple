@@ -243,7 +243,8 @@ public actor S3Client {
         var token: String?
         var seenTokens = Set<String>()
         // A page holds at most 1000 keys; follow the continuation token until the listing ends.
-        while true {
+        // The cap (1,000,000 keys) keeps a misbehaving endpoint from running the loop forever.
+        for _ in 0..<1000 {
             var query: [(String, String)] = [("list-type", "2")]
             if let prefix { query.append(("prefix", prefix)) }
             if let token { query.append(("continuation-token", token)) }
@@ -259,6 +260,7 @@ public actor S3Client {
             }
             token = next
         }
+        throw S3Error.malformedResponse
     }
 
     public func putObject(bucket: String, key: String, data body: Data, contentType: String? = nil) async throws {
