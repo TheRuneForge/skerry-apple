@@ -20,7 +20,7 @@ python3 Tests/cli_password_prompt_test.py
 | `pages.yml` | pull requests, `main` | Builds the documentation with zensical; deploys it to GitHub Pages from `main` |
 | `labeler.yml`, `assign.yml`, `security-alert-issues.yml` | pull requests, issues, schedule | Labels, assignees and security alert issues |
 
-Toolchains on Ubuntu runners are Ubuntu 26.04 packages pinned to the version it shipped with; actions are pinned by commit SHA. See `docs/agents/ubuntu-baseline.md` and `docs/agents/repository-automation.md`.
+Toolchains on Ubuntu runners are Ubuntu 26.04 packages pinned to their major.minor version (`package=MAJOR.MINOR.*`); actions are pinned by commit SHA. See `docs/agents/ubuntu-baseline.md` and `docs/agents/repository-automation.md`.
 
 ## Dependencies
 
