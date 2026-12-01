@@ -2,9 +2,21 @@
 
 What the repository does by itself, and what it needs from the owner. Read this before changing a label, an assignee rule, the alert issues, the merge process or a dependency tool.
 
+## The pull request routine
+
+This is the whole chain for a change. The agent runs it from start to finish; the owner is asked only about workflows.
+
+1. **Draft.** Open the pull request as a draft. Run the tests and linters that can run, then a code review and a security review of the branch. Fix what they find while it is still a draft; a draft has no limit on fixes.
+2. **Ready and auto-merge, together.** When the reviews have run, every check on the draft is green, no finding is left and the change is what was asked for, mark the pull request "Ready for review" and turn on auto-merge (squash) in the same step. If any of that is not true, it stays a draft.
+3. **Follow it.** The automated reviews and code scanning now run. Read every review comment, finding and check log until they are done.
+4. **Fix rounds, at most two.** A finding, a review comment, a merge conflict (merge the base into the branch, never rewrite history) or a failed check is fixed in the same pull request, as one commit per round with the fixes for everything open at that point. Run the same checks locally first. Nothing else is pushed to a ready pull request: no new scope, no unrelated cleanup, no commit from a bot. That is a new pull request.
+5. **Third round: rewrite.** If it is still not green and free of findings after the second fix round, do not push a third. Read all reviews, findings, conflicts, failed checks and logs. Close the pull request and delete its branch. Rewrite the whole change from scratch on a new branch with a new draft pull request, using what the two attempts and the logs showed.
+6. **Superseded pull requests.** When a new pull request replaces another, close the old one yourself and say which one replaced it.
+7. **What is the owner's.** A change to `.github/workflows/`, `.github/scripts/` or `.github/CODEOWNERS` needs the owner's review and approval (see CODEOWNERS), and so does a policy decision such as a change to the ruleset. The agent prepares these but does not decide them, and does not wait on the owner for anything else.
+
 ## Merging
 
-- When the content of a pull request is final, enable auto-merge on it (`gh pr merge --auto --squash`). Marking it ready for review does not by itself mean it is final. The queue updates the branch against `main`, runs the checks on the merge group and merges when everything is green.
+- Auto-merge is turned on with `gh pr merge --auto --squash`, in the same step as "Ready for review" and only when the content is final (see the routine above). The queue updates the branch against `main`, runs the checks on the merge group and merges when everything is green.
 - A pull request that changes `.github/workflows/`, the scripts they run in `.github/scripts/` or `.github/CODEOWNERS` itself needs a review by the owner named in `.github/CODEOWNERS`. Nothing else is covered, so other changes need no code-owner review.
 - The ruleset lives in the repository settings, not in a file. A workflow that gates a merge must also trigger on `merge_group`, or the queue never sees its result.
 

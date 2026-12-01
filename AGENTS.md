@@ -2,12 +2,14 @@
 
 ## How we work
 
+- Run the whole chain yourself, from the first commit to the merge, without being told at each step. Report to the owner when it is done or when something needs a decision.
+- Only a change to a workflow needs the owner's decision and review: `.github/workflows/`, the scripts they run in `.github/scripts/` and `.github/CODEOWNERS`. Everything else you handle yourself: reviews, findings, conflicts, failed checks, closing a pull request you have replaced, follow-up pull requests.
 - Commit only when the change is worth committing. Prefer one coherent commit to several small ones.
 - Open every pull request as a draft. While it is a draft, run your own checks on it: tests, linters, a code review and a security review.
-- When you are satisfied with the code and its purpose, mark the pull request "Ready for review". Then the automated reviews and code scanning run. Follow them until they are done.
+- Mark the pull request "Ready for review" and turn on auto-merge (squash) on it in the same step, and only when all of this is true: the code review and the security review have run on the draft, every check on it is green, none of them has a finding left, and you are satisfied with the code and its purpose.
 - Fix a finding with a code change. Resolve a thread only when the finding is fixed, or shown to be wrong with evidence. A policy decision stays open for the owner.
-- Never add commits to a pull request that is ready for review or has auto-merge on. Every push runs CI and the reviews again and disturbs the merge queue. Plan the whole change and check it while the pull request is a draft, and turn on auto-merge only when the content is final. If something was missed, disable auto-merge or close the pull request, then open a new draft pull request.
-- A pull request gets at most two review rounds. If it is still wrong after the second, close it and rewrite it from scratch on a new branch.
+- A fix for a finding, a review comment, a merge conflict or a failed check goes into the pull request where the problem is, as one commit per round. Nothing else is pushed to a pull request that is ready for review or has auto-merge on: no new scope, and no commit from a bot that wants to be clever. That is a new pull request.
+- A pull request gets at most two fix rounds. In the third round, read every review, finding, conflict, failed check and log first. Then close the pull request and its branch, and rewrite the whole change from scratch on a new branch with a new draft pull request, using what the two attempts taught.
 - Do exactly what is asked. No extra files, tools, languages or rule changes without asking first.
 - Nothing personal in code or docs. Generic placeholders only.
 - Code, commits, PRs and labels in English. Documentation in English first, with a Swedish copy in `/sv`. Talk to the owner in Swedish, briefly, and report only what was added, changed or removed.
@@ -15,4 +17,4 @@
 ## Where to read more
 
 - `docs/agents/ubuntu-baseline.md` before changing a runner label, a toolchain install or the Dependabot configuration.
-- `docs/agents/repository-automation.md` for labels, assignees, security alert issues and the merge queue.
+- `docs/agents/repository-automation.md` for the pull request routine, labels, assignees, security alert issues and the merge queue.
