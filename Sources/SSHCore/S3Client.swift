@@ -136,8 +136,9 @@ enum AWSSigV4 {
 /// path-segment). `S3.encodePathSegment` kodar ETT segment (encodar `/`),
 /// medan hela sökvägen sätts ihop med `/` mellan segmenten.
 private func encodePathSegment(_ s: String) -> String {
-    var allowed = CharacterSet.alphanumerics
-    allowed.insert(charactersIn: "-._~")
+    // ASCII only: `CharacterSet.alphanumerics` includes Unicode letters, which SigV4
+    // requires to be percent-encoded as UTF-8.
+    let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
     return s.addingPercentEncoding(withAllowedCharacters: allowed) ?? s
 }
 

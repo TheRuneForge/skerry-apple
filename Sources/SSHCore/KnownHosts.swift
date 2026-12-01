@@ -138,6 +138,10 @@ public final class KnownHosts {
     /// Avgör hur en presenterad nyckel förhåller sig till vad vi sett tidigare.
     /// Lär in nyckeln (och persisterar) om värden är ny.
     public func check(host: String, port: Int, keyString: String) -> Verdict {
+        // A space or control character would corrupt the record or inject another one.
+        guard !host.isEmpty, !host.unicodeScalars.contains(where: { $0.value <= 0x20 || $0.value == 0x7F }) else {
+            return .storageFailure
+        }
         let id = "\(host.lowercased()):\(port)"
         return lock.withLock {
             if storageUnavailable { return .storageFailure }
