@@ -183,7 +183,7 @@ final class SOCKSHandshakeHandler: ChannelInboundHandler {
 /// vid körning istället för fast vid uppstart.
 public final class DynamicPortForward {
     private let serverChannel: Channel
-    private let activeChannels: NIOLockedValueBox<[ObjectIdentifier: Channel]>
+    private let activeChannels: NIOLockedValueBox<ForwardConnections>
     public let bindHost: String
     public let bindPort: Int
 
@@ -192,7 +192,7 @@ public final class DynamicPortForward {
     public var actualBindPort: Int { serverChannel.localAddress?.port ?? bindPort }
 
     init(
-        serverChannel: Channel, activeChannels: NIOLockedValueBox<[ObjectIdentifier: Channel]>,
+        serverChannel: Channel, activeChannels: NIOLockedValueBox<ForwardConnections>,
         bindHost: String, bindPort: Int
     ) {
         self.serverChannel = serverChannel
@@ -202,10 +202,13 @@ public final class DynamicPortForward {
     }
 
     public func close() async {
-        // Stop accepting first, so no connection can appear after the snapshot.
+        // Mark closing and take the snapshot under one lock: later connections are refused.
+        let channels = activeChannels.withLockedValue { state -> [Channel] in
+            state.closing = true
+            return Array(state.channels.values)
+        }
         try? await serverChannel.close().get()
-        let channels = activeChannels.withLockedValue { $0 }
-        for (_, channel) in channels {
+        for channel in channels {
             try? await channel.close().get()
         }
     }
@@ -233,16 +236,24 @@ extension SSHSession {
         // Samma mönster som openLocalPortForward: skapas FÖRE bind(), inte
         // efteråt — annars kunde en klient hinna ansluta mellan bind() och
         // konstruktionen, och den anslutningen skulle aldrig spåras/stängas.
-        let activeChannels = NIOLockedValueBox<[ObjectIdentifier: Channel]>([:])
+        let activeChannels = NIOLockedValueBox<ForwardConnections>(ForwardConnections())
         let serverChannel: Channel
         do {
             serverChannel = try await ServerBootstrap(group: group)
                 .serverChannelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
                 .childChannelInitializer { inboundChannel in
                     let id = ObjectIdentifier(inboundChannel)
-                    activeChannels.withLockedValue { $0[id] = inboundChannel }
+                    let accepted = activeChannels.withLockedValue { state -> Bool in
+                        guard !state.closing else { return false }
+                        state.channels[id] = inboundChannel
+                        return true
+                    }
+                    // A connection that arrives after close() began is refused; NIO closes it.
+                    guard accepted else {
+                        return inboundChannel.eventLoop.makeFailedFuture(SSHError.channelFailed("stängd"))
+                    }
                     inboundChannel.closeFuture.whenComplete { _ in
-                        activeChannels.withLockedValue { _ = $0.removeValue(forKey: id) }
+                        activeChannels.withLockedValue { _ = $0.channels.removeValue(forKey: id) }
                     }
                     let handshake = SOCKSHandshakeHandler(
                         onRequest: { request, leftover in

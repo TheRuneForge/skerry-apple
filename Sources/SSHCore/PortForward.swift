@@ -27,6 +27,13 @@ final class DirectTCPIPWrapperHandler: ChannelDuplexHandler {
     }
 }
 
+/// The accepted connections of a forward. `closing` is set under the same lock that
+/// registers a connection, so nothing can be registered after `close()` took its snapshot.
+struct ForwardConnections {
+    var closing = false
+    var channels: [ObjectIdentifier: Channel] = [:]
+}
+
 /// Ett aktivt lokalt portvidarebefordran (`ssh -L bindPort:targetHost:targetPort`).
 /// Håller den lokala TCP-lyssnaren vid liv — `close()` stänger den OCH alla
 /// aktiva vidarebefordrade anslutningar (close()
@@ -35,7 +42,7 @@ final class DirectTCPIPWrapperHandler: ChannelDuplexHandler {
 /// motsatsen).
 public final class LocalPortForward {
     private let serverChannel: Channel
-    private let activeChannels: NIOLockedValueBox<[ObjectIdentifier: Channel]>
+    private let activeChannels: NIOLockedValueBox<ForwardConnections>
     public let bindHost: String
     public let bindPort: Int
     public let targetHost: String
@@ -46,7 +53,7 @@ public final class LocalPortForward {
     public var actualBindPort: Int { serverChannel.localAddress?.port ?? bindPort }
 
     init(
-        serverChannel: Channel, activeChannels: NIOLockedValueBox<[ObjectIdentifier: Channel]>,
+        serverChannel: Channel, activeChannels: NIOLockedValueBox<ForwardConnections>,
         bindHost: String, bindPort: Int, targetHost: String, targetPort: Int
     ) {
         self.serverChannel = serverChannel
@@ -58,10 +65,13 @@ public final class LocalPortForward {
     }
 
     public func close() async {
-        // Stop accepting first, so no connection can appear after the snapshot.
+        // Mark closing and take the snapshot under one lock: later connections are refused.
+        let channels = activeChannels.withLockedValue { state -> [Channel] in
+            state.closing = true
+            return Array(state.channels.values)
+        }
         try? await serverChannel.close().get()
-        let channels = activeChannels.withLockedValue { $0 }
-        for (_, channel) in channels {
+        for channel in channels {
             try? await channel.close().get()
         }
     }
@@ -92,7 +102,7 @@ extension SSHSession {
         // kunde en klient hinna ansluta mellan att bind() returnerar och
         // LocalPortForward konstrueras, och den anslutningen skulle aldrig
         // spåras/stängas av close().
-        let activeChannels = NIOLockedValueBox<[ObjectIdentifier: Channel]>([:])
+        let activeChannels = NIOLockedValueBox<ForwardConnections>(ForwardConnections())
         let serverChannel: Channel
         do {
             serverChannel = try await ServerBootstrap(group: group)
@@ -103,9 +113,17 @@ extension SSHSession {
                             SSHError.channelFailed("okänd avsändaradress"))
                     }
                     let id = ObjectIdentifier(inboundChannel)
-                    activeChannels.withLockedValue { $0[id] = inboundChannel }
+                    let accepted = activeChannels.withLockedValue { state -> Bool in
+                        guard !state.closing else { return false }
+                        state.channels[id] = inboundChannel
+                        return true
+                    }
+                    // A connection that arrives after close() began is refused; NIO closes it.
+                    guard accepted else {
+                        return inboundChannel.eventLoop.makeFailedFuture(SSHError.channelFailed("stängd"))
+                    }
                     inboundChannel.closeFuture.whenComplete { _ in
-                        activeChannels.withLockedValue { _ = $0.removeValue(forKey: id) }
+                        activeChannels.withLockedValue { _ = $0.channels.removeValue(forKey: id) }
                     }
                     let promise = inboundChannel.eventLoop.makePromise(of: Channel.self)
                     let directTCPIP = SSHChannelType.DirectTCPIP(

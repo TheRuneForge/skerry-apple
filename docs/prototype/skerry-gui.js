@@ -1,5 +1,7 @@
 (() => {
 "use strict";
+// Bind to the document that exists when the script starts, so a test can run several instances.
+const document = globalThis.document;
 
 /* ------------------------------ data ------------------------------ */
 const PLATFORMS = [

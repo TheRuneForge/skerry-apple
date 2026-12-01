@@ -3,11 +3,19 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const test = require('node:test');
 
+const fs = require('node:fs');
 const originalDocument = globalThis.document;
-test.after(() => { globalThis.document = originalDocument; });
+const scriptFile = path.join(__dirname, '../../docs/prototype/skerry-gui.js');
+const pageFile = path.join(__dirname, '../../docs/prototype/skerry-gui.html');
+
+test('the prototype page loads the script the tests run', () => {
+  const html = fs.readFileSync(pageFile, 'utf8');
+  const sources = [...html.matchAll(/<script\s+src="([^"]+)"/g)].map((match) => path.resolve(path.dirname(pageFile), match[1]));
+  assert.deepEqual(sources, [scriptFile]);
+});
 
 function prototype() {
-  const file = path.join(__dirname, '../../docs/prototype/skerry-gui.js');
+  const file = scriptFile;
   const elements = new Map();
   const listeners = {};
   const document = {
@@ -22,7 +30,11 @@ function prototype() {
   // Run it again for every test so each one starts from a fresh state.
   globalThis.document = document;
   delete require.cache[require.resolve(file)];
-  require(file);
+  try {
+    require(file);
+  } finally {
+    globalThis.document = originalDocument;
+  }
   function act(act, id) {
     listeners.click({ target: { closest: () => ({ dataset: { act, id } }) } });
   }
