@@ -38,9 +38,9 @@ final class ArchiveOperationsTests: XCTestCase {
     }
 
     func testExtractTarGzCommand() {
-        XCTAssertEqual(
-            ArchiveOperations.extractTarGzCommand(archiveName: "out.tar.gz", in: "/home/x"),
-            "cd '/home/x' && tar xzf 'out.tar.gz'")
+        let command = ArchiveOperations.extractTarGzCommand(archiveName: "out.tar.gz", in: "/home/x")
+        XCTAssertTrue(command.hasPrefix("cd '/home/x' && python3 -I -c "))
+        XCTAssertTrue(command.hasSuffix(" './out.tar.gz'"))
     }
 
     /// `./`-prefix på arkivnamnet OCH `--` före sökvägarna — till skillnad
@@ -56,7 +56,7 @@ final class ArchiveOperationsTests: XCTestCase {
 
     func testExtractZipCommand() {
         let command = ArchiveOperations.extractZipCommand(archiveName: "out.zip", in: "/home/x")
-        XCTAssertTrue(command.hasPrefix("cd '/home/x' && python3 -c "))
+        XCTAssertTrue(command.hasPrefix("cd '/home/x' && python3 -I -c "))
         XCTAssertTrue(command.hasSuffix(" './out.zip'"))
     }
 

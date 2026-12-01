@@ -25,6 +25,29 @@ private final class RecordingURLProtocol: URLProtocol {
 }
 
 final class S3ClientTests: XCTestCase {
+    func testParseObjectsPageReturnsContinuationTokenOnlyWhenTruncated() throws {
+        let truncated = """
+        <ListBucketResult>
+          <IsTruncated>true</IsTruncated>
+          <Contents><Key>a</Key><Size>1</Size></Contents>
+          <NextContinuationToken>tok123</NextContinuationToken>
+        </ListBucketResult>
+        """
+        let page = try S3XMLParser.parseObjectsPage(Data(truncated.utf8))
+        XCTAssertEqual(page.objects.map(\.key), ["a"])
+        XCTAssertTrue(page.truncated)
+        XCTAssertEqual(page.nextToken, "tok123")
+        let last = "<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>b</Key></Contents></ListBucketResult>"
+        let final = try S3XMLParser.parseObjectsPage(Data(last.utf8))
+        XCTAssertFalse(final.truncated)
+        XCTAssertNil(final.nextToken)
+        let broken = "<ListBucketResult><IsTruncated>true</IsTruncated><Contents><Key>c</Key></Contents></ListBucketResult>"
+        let missing = try S3XMLParser.parseObjectsPage(Data(broken.utf8))
+        XCTAssertTrue(missing.truncated)
+        XCTAssertNil(missing.nextToken)
+        XCTAssertThrowsError(try S3XMLParser.parseObjectsPage(Data("<ListBucketResult>".utf8)))
+    }
+
     /// Fixerad, icke tidsberoende SigV4-vektor — härledd ur en oberoende
     /// referensimplementation av samma algoritm (se S3Client.swifts
     /// huvudkommentar). Låser signeringskedjan mot regression utan att vara

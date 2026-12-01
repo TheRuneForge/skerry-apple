@@ -39,7 +39,7 @@ public struct SOCKSConnectRequest: Equatable {
 /// skrivs (se `completeSOCKSConnect` nedan för varför ordningen spelar roll)
 /// — `SOCKSHandshakeHandler` hanterar bara handskakningen, aldrig den
 /// faktiska datareläningen.
-final class SOCKSHandshakeHandler: ChannelInboundHandler {
+final class SOCKSHandshakeHandler: ChannelInboundHandler, RemovableChannelHandler {
     typealias InboundIn = ByteBuffer
     typealias OutboundOut = ByteBuffer
 
@@ -60,6 +60,8 @@ final class SOCKSHandshakeHandler: ChannelInboundHandler {
 
     private var state: State = .awaitingGreeting
     private var buffer: ByteBuffer!
+    /// Bytes read after the CONNECT request: replayed to the next handler when this one is removed.
+    private var pending: ByteBuffer?
     private let onRequest: (SOCKSConnectRequest, ByteBuffer) -> Void
     private let onError: (Error) -> Void
 
@@ -72,17 +74,21 @@ final class SOCKSHandshakeHandler: ChannelInboundHandler {
         buffer = context.channel.allocator.buffer(capacity: 0)
     }
 
+    func handlerRemoved(context: ChannelHandlerContext) {
+        // The glue pair is installed before this handler is removed, so it receives these bytes.
+        if let bytes = pending, bytes.readableBytes > 0 {
+            pending = nil
+            context.fireChannelRead(NIOAny(bytes))
+            context.fireChannelReadComplete()
+        }
+    }
+
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
-        // `removeHandler` tar inte effekt omedelbart bara för att den
-        // anropas — pipelinen kan hinna leverera ytterligare `channelRead`
-        // till den här handlern INNAN borttagningen faktiskt slår igenom
-        // (bevisat empiriskt: ett verkligt end-to-end-test misslyckades
-        // tyst utan den här grenen). Måste alltså vidarebefordra rakt
-        // igenom istället för att bara droppa — annars äts applikationsdata
-        // som råkar komma in i det fönstret upp tyst, precis som den skulle
-        // ha gjort om `GlueHandler` redan var på plats.
+        // Bytes that arrive after the request but before the glue pair has taken over are kept
+        // here and replayed, in order, when this handler is removed (`handlerRemoved`).
         guard state != .done else {
-            context.fireChannelRead(data)
+            var late = unwrapInboundIn(data)
+            if pending == nil { pending = late } else { pending?.writeBuffer(&late) }
             return
         }
         var incoming = unwrapInboundIn(data)
@@ -104,6 +110,10 @@ final class SOCKSHandshakeHandler: ChannelInboundHandler {
                 // `onRequest` som skriver dem vidare EFTER att glue-paret
                 // installerats.
                 let leftover = buffer.readSlice(length: buffer.readableBytes) ?? ByteBuffer()
+                if leftover.readableBytes > 0 { pending = leftover }
+                // Stop reading until the glue pair is installed: bytes read in between
+                // would reach the pipeline tail and be dropped.
+                _ = context.channel.setOption(ChannelOptions.autoRead, value: false)
                 onRequest(request, leftover)
             }
         } catch {
@@ -183,7 +193,7 @@ final class SOCKSHandshakeHandler: ChannelInboundHandler {
 /// vid körning istället för fast vid uppstart.
 public final class DynamicPortForward {
     private let serverChannel: Channel
-    private let activeChannels: NIOLockedValueBox<[ObjectIdentifier: Channel]>
+    private let activeChannels: NIOLockedValueBox<ForwardConnections>
     public let bindHost: String
     public let bindPort: Int
 
@@ -192,7 +202,7 @@ public final class DynamicPortForward {
     public var actualBindPort: Int { serverChannel.localAddress?.port ?? bindPort }
 
     init(
-        serverChannel: Channel, activeChannels: NIOLockedValueBox<[ObjectIdentifier: Channel]>,
+        serverChannel: Channel, activeChannels: NIOLockedValueBox<ForwardConnections>,
         bindHost: String, bindPort: Int
     ) {
         self.serverChannel = serverChannel
@@ -202,11 +212,15 @@ public final class DynamicPortForward {
     }
 
     public func close() async {
-        let channels = activeChannels.withLockedValue { $0 }
-        for (_, channel) in channels {
-            try? await channel.close().get()
+        // Mark closing and take the snapshot under one lock: later connections are refused.
+        let channels = activeChannels.withLockedValue { state -> [Channel] in
+            state.closing = true
+            return Array(state.channels.values)
         }
         try? await serverChannel.close().get()
+        for channel in channels {
+            try? await channel.close().get()
+        }
     }
 }
 
@@ -232,16 +246,24 @@ extension SSHSession {
         // Samma mönster som openLocalPortForward: skapas FÖRE bind(), inte
         // efteråt — annars kunde en klient hinna ansluta mellan bind() och
         // konstruktionen, och den anslutningen skulle aldrig spåras/stängas.
-        let activeChannels = NIOLockedValueBox<[ObjectIdentifier: Channel]>([:])
+        let activeChannels = NIOLockedValueBox<ForwardConnections>(ForwardConnections())
         let serverChannel: Channel
         do {
             serverChannel = try await ServerBootstrap(group: group)
                 .serverChannelOption(ChannelOptions.socketOption(.so_reuseaddr), value: 1)
                 .childChannelInitializer { inboundChannel in
                     let id = ObjectIdentifier(inboundChannel)
-                    activeChannels.withLockedValue { $0[id] = inboundChannel }
+                    let accepted = activeChannels.withLockedValue { state -> Bool in
+                        guard !state.closing else { return false }
+                        state.channels[id] = inboundChannel
+                        return true
+                    }
+                    // A connection that arrives after close() began is refused; NIO closes it.
+                    guard accepted else {
+                        return inboundChannel.eventLoop.makeFailedFuture(SSHError.channelFailed("stängd"))
+                    }
                     inboundChannel.closeFuture.whenComplete { _ in
-                        activeChannels.withLockedValue { _ = $0.removeValue(forKey: id) }
+                        activeChannels.withLockedValue { _ = $0.channels.removeValue(forKey: id) }
                     }
                     let handshake = SOCKSHandshakeHandler(
                         onRequest: { request, leftover in
@@ -307,7 +329,6 @@ extension SSHSession {
                 // `inboundChannel`s egen event loop (samma resonemang som
                 // race-fixen i `PortForward.swift`).
                 do {
-                    try inboundChannel.pipeline.syncOperations.removeHandler(name: SOCKSHandshakeHandler.handlerName)
                     let (ours, theirs) = GlueHandler.matchedPair()
                     try inboundChannel.pipeline.syncOperations.addHandler(ours)
                     try sshChildChannel.pipeline.syncOperations.addHandler(theirs)
@@ -315,22 +336,22 @@ extension SSHSession {
                     inboundChannel.close(promise: nil)
                     return
                 }
-                // Ovanligt, men klienten kan (i strid med RFC 1928, som säger
-                // att den ska vänta på svaret) ha skickat applikationsdata i
-                // SAMMA TCP-läsning som CONNECT-begäran — de bytesen låg kvar
-                // i handskakningshandlerns buffer och hade annars tappats.
-                // Nu när glue-paret är på plats,
-                // spela in dem genom pipelinen som om de just anlänt.
-                if leftover.readableBytes > 0 {
-                    inboundChannel.pipeline.fireChannelRead(NIOAny(leftover))
-                    inboundChannel.pipeline.fireChannelReadComplete()
+                // Removing the handshake handler replays any bytes the client sent early into
+                // the glue pair. The handler is a `RemovableChannelHandler`, so this completes
+                // at once on this event loop; only then are reads resumed and the reply written.
+                inboundChannel.pipeline.removeHandler(name: SOCKSHandshakeHandler.handlerName).whenComplete { removal in
+                    guard case .success = removal else {
+                        inboundChannel.close(promise: nil)
+                        return
+                    }
+                    _ = inboundChannel.setOption(ChannelOptions.autoRead, value: true)
+                    // REP 0x00 (lyckades), ATYP 0x01 (IPv4), BND.ADDR/PORT 0.0.0.0:0
+                    // — vi binder ingen egen socket (tunnlar bara), så en meningsfull
+                    // bind-adress finns inte; 0.0.0.0:0 är den vedertagna platshållaren.
+                    var reply = inboundChannel.allocator.buffer(capacity: 10)
+                    reply.writeBytes([0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0])
+                    inboundChannel.writeAndFlush(reply, promise: nil)
                 }
-                // REP 0x00 (lyckades), ATYP 0x01 (IPv4), BND.ADDR/PORT 0.0.0.0:0
-                // — vi binder ingen egen socket (tunnlar bara), så en meningsfull
-                // bind-adress finns inte; 0.0.0.0:0 är den vedertagna platshållaren.
-                var reply = inboundChannel.allocator.buffer(capacity: 10)
-                reply.writeBytes([0x05, 0x00, 0x00, 0x01, 0, 0, 0, 0, 0, 0])
-                inboundChannel.writeAndFlush(reply, promise: nil)
             case .failure:
                 // REP 0x01 (generellt fel) — täcker in både avvisad anslutning
                 // och andra createChannel-fel utan att försöka mappa varje

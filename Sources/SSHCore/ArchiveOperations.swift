@@ -22,8 +22,94 @@ public enum ArchiveOperations {
         return "cd \(shellQuote(directory)) && tar czf \(shellQuote(archiveName)) -- \(quotedPaths)"
     }
 
+    /// Extracts a `.tar.gz` without ever writing through something that already exists in the
+    /// destination. All members are validated first (no absolute or `..` paths, no devices, no link
+    /// that leaves the root, nothing below a link of the same archive, judged against the complete
+    /// link list). The archive is then extracted with Python's `data` filter into a fresh, empty
+    /// staging directory inside the destination, so nothing can alias an existing file or link.
+    /// Only if a dry run finds no conflict (a symlink or file where a directory is needed, or the
+    /// reverse) are the staged entries renamed into place through directory descriptors, replacing
+    /// existing entries instead of writing into them. A rejected archive leaves nothing behind.
+    /// Needs Python 3 with `tarfile.data_filter` (3.12, or the 3.8.17, 3.9.17, 3.10.12 and 3.11.4
+    /// security releases); older versions are refused instead of extracting without protection.
     public static func extractTarGzCommand(archiveName: String, in directory: String) -> String {
-        "cd \(shellQuote(directory)) && tar xzf \(shellQuote(archiveName))"
+        let script = #"""
+        import os, posixpath, shutil, stat, sys, tarfile, tempfile
+
+        if not hasattr(tarfile, "data_filter"):
+            sys.exit("This Python cannot extract tar archives safely; update Python 3 on the host")
+
+        def clean(name):
+            return [part for part in name.split("/") if part not in ("", ".")]
+
+        def validate(members):
+            parts_of = [clean(member.name) for member in members]
+            links = {tuple(parts) for member, parts in zip(members, parts_of) if member.issym() or member.islnk()}
+            for member, parts in zip(members, parts_of):
+                if member.name.startswith("/") or ".." in parts or (not parts and not member.isdir()):
+                    raise ValueError("Unsafe tar member path")
+                is_link = member.issym() or member.islnk()
+                # A link may not sit below another link; no other member may share a link's path.
+                if any(tuple(parts[:i]) in links for i in range(1, len(parts) + (0 if is_link else 1))):
+                    raise ValueError("Tar member below a link")
+                if member.issym() or member.islnk():
+                    base = posixpath.dirname("/".join(parts)) if member.issym() else ""
+                    target = posixpath.normpath(posixpath.join(base, member.linkname))
+                    if member.linkname.startswith("/") or target == ".." or target.startswith("../"):
+                        raise ValueError("Unsafe tar link target")
+                elif not (member.isfile() or member.isdir()):
+                    raise ValueError("Unsupported tar member type")
+
+        def open_dir(name, dir_fd):
+            return os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=dir_fd)
+
+        def place(src_fd, dst_fd, dry):
+            for entry in sorted(os.listdir(src_fd)):
+                staged = os.stat(entry, dir_fd=src_fd, follow_symlinks=False)
+                try:
+                    existing = os.stat(entry, dir_fd=dst_fd, follow_symlinks=False)
+                except FileNotFoundError:
+                    existing = None
+                if stat.S_ISDIR(staged.st_mode):
+                    if existing is not None and not stat.S_ISDIR(existing.st_mode):
+                        raise ValueError("Unsafe destination: " + entry)
+                    if existing is None:
+                        if not dry:
+                            os.rename(entry, entry, src_dir_fd=src_fd, dst_dir_fd=dst_fd)
+                        continue
+                    child_src = open_dir(entry, src_fd)
+                    try:
+                        child_dst = open_dir(entry, dst_fd)
+                        try:
+                            place(child_src, child_dst, dry)
+                        finally:
+                            os.close(child_dst)
+                    finally:
+                        os.close(child_src)
+                else:
+                    if existing is not None and stat.S_ISDIR(existing.st_mode):
+                        raise ValueError("Unsafe destination: " + entry)
+                    if not dry:
+                        os.replace(entry, entry, src_dir_fd=src_fd, dst_dir_fd=dst_fd)
+
+        with tarfile.open(sys.argv[1], "r:gz") as archive:
+            members = archive.getmembers()
+            validate(members)
+            stage = tempfile.mkdtemp(prefix=".skerry-extract-", dir=".")
+            try:
+                archive.extractall(path=stage, members=members, filter="data")
+                root = os.open(".", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+                staged_root = open_dir(stage, root)
+                try:
+                    place(staged_root, root, True)
+                    place(staged_root, root, False)
+                finally:
+                    os.close(staged_root)
+                    os.close(root)
+            finally:
+                shutil.rmtree(stage, ignore_errors=True)
+        """#
+        return "cd \(shellQuote(directory)) && python3 -I -c \(shellQuote(script)) \(shellQuote("./" + archiveName))"
     }
 
     /// `zip`, till skillnad från `tar -f`, tar arkivnamnet som ett RENT
@@ -116,7 +202,7 @@ public enum ArchiveOperations {
             finally:
                 os.close(root)
         """#
-        return "cd \(shellQuote(directory)) && python3 -c \(shellQuote(script)) \(shellQuote("./" + archiveName))"
+        return "cd \(shellQuote(directory)) && python3 -I -c \(shellQuote(script)) \(shellQuote("./" + archiveName))"
     }
 
     // MARK: - Körning över SSH

@@ -66,7 +66,11 @@ final class S3BrowserModel: ObservableObject {
     func loadObjects(bucket: String) async {
         isLoading = true
         errorMessage = nil
-        do { objects = try await client.listObjects(bucket: bucket) } catch { errorMessage = "\(error)" }
+        do {
+            let listed = try await client.listObjects(bucket: bucket)
+            // A slow listing must not replace the rows of a bucket the user has since left.
+            if case .objects(let current) = level, current == bucket { objects = listed }
+        } catch { errorMessage = "\(error)" }
         isLoading = false
     }
 

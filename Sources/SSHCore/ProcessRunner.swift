@@ -18,7 +18,15 @@ enum ProcessRunner {
         let exitCode: Int32
     }
 
-    static func run(executableURL: URL, arguments: [String], environment: [String: String]? = nil) throws -> Result {
+    enum RunError: Error, Equatable {
+        case timedOut
+    }
+
+    /// Terminates the child and throws `RunError.timedOut` when it has not finished after `timeout` seconds.
+    static func run(
+        executableURL: URL, arguments: [String], environment: [String: String]? = nil,
+        timeout: TimeInterval = 120
+    ) throws -> Result {
         let process = Process()
         process.executableURL = executableURL
         process.arguments = arguments
@@ -34,6 +42,8 @@ enum ProcessRunner {
         process.standardOutput = stdout
         process.standardError = stderr
         try process.run()
+        let watchdog = Watchdog(process)
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { watchdog.fire() }
         // stdout och stderr MÅSTE läsas konkurrent, inte sekventiellt: om
         // barnprocessen skriver tillräckligt till stderr för att fylla OS-
         // pipebufferten medan vi fortfarande blockerar i den sekventiella
@@ -46,10 +56,53 @@ enum ProcessRunner {
         let stderrThread = ResultThread { stderrHandle.readDataToEndOfFile() }
         stdoutThread.start()
         stderrThread.start()
-        let outData = stdoutThread.join()
-        let errData = stderrThread.join()
+        // Bounded wait: a descendant that keeps a pipe open must not hold the caller past the deadline.
+        let deadline = DispatchTime.now() + timeout + Watchdog.grace + 1
+        guard let outData = stdoutThread.join(until: deadline),
+              let errData = stderrThread.join(until: deadline)
+        else {
+            watchdog.fire()
+            throw RunError.timedOut
+        }
         process.waitUntilExit()
+        if watchdog.fired { throw RunError.timedOut }
         return Result(stdout: outData, stderr: errData, exitCode: process.terminationStatus)
+    }
+}
+
+/// Ends a child that overruns its deadline. `Process` is not `Sendable`, so access goes through a lock.
+private final class Watchdog: @unchecked Sendable {
+    private let process: Process
+    private let lock = NSLock()
+    private var didFire = false
+
+    init(_ process: Process) { self.process = process }
+
+    var fired: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return didFire
+    }
+
+    /// Seconds between the polite request to stop and the forced kill.
+    static let grace: TimeInterval = 2
+
+    func fire() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard process.isRunning else { return }
+        didFire = true
+        process.terminate()
+        DispatchQueue.global().asyncAfter(deadline: .now() + Watchdog.grace) { [self] in forceKill() }
+    }
+
+    // A child can ignore SIGTERM; SIGKILL cannot be ignored.
+    private func forceKill() {
+        lock.lock()
+        defer { lock.unlock() }
+        #if canImport(Darwin) || canImport(Glibc)
+        if process.isRunning { _ = kill(process.processIdentifier, SIGKILL) }
+        #endif
     }
 }
 
@@ -77,9 +130,10 @@ private final class ResultThread<T>: @unchecked Sendable {
         }.start()
     }
 
-    func join() -> T {
-        semaphore.wait()
-        return result!
+    /// Nil when the work has not finished by `deadline`.
+    func join(until deadline: DispatchTime) -> T? {
+        guard semaphore.wait(timeout: deadline) == .success else { return nil }
+        return result
     }
 }
 #endif
