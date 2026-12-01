@@ -251,8 +251,12 @@ public actor S3Client {
             try requireSuccess(data, response)
             let page = S3XMLParser.parseObjectsPage(data)
             objects += page.objects
-            // Stop on a missing or repeated token so a misbehaving server cannot loop forever.
-            guard let next = page.nextToken, seenTokens.insert(next).inserted else { return objects }
+            guard page.truncated else { return objects }
+            // A truncated page must carry a token that has not been used yet; anything else is a
+            // broken response, and a partial listing must not look complete.
+            guard let next = page.nextToken, seenTokens.insert(next).inserted else {
+                throw S3Error.malformedResponse
+            }
             token = next
         }
     }
@@ -382,15 +386,15 @@ enum S3XMLParser {
         parseObjectsPage(data).objects
     }
 
-    /// `nextToken` is set only when the response says the listing is truncated.
-    static func parseObjectsPage(_ data: Data) -> (objects: [S3Object], nextToken: String?) {
+    /// `truncated` is the response's `IsTruncated`; `nextToken` is nil when the token is missing or empty.
+    static func parseObjectsPage(_ data: Data) -> (objects: [S3Object], truncated: Bool, nextToken: String?) {
         let delegate = ObjectsDelegate()
         let parser = XMLParser(data: data)
         parser.delegate = delegate
         _ = parser.parse()
         let token = delegate.nextToken.trimmingCharacters(in: .whitespacesAndNewlines)
         let truncated = delegate.isTruncated.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "true"
-        return (delegate.objects, truncated && !token.isEmpty ? token : nil)
+        return (delegate.objects, truncated, token.isEmpty ? nil : token)
     }
 
     static func parseError(_ data: Data) -> (code: String, message: String) {

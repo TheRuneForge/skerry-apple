@@ -35,9 +35,16 @@ final class S3ClientTests: XCTestCase {
         """
         let page = S3XMLParser.parseObjectsPage(Data(truncated.utf8))
         XCTAssertEqual(page.objects.map(\.key), ["a"])
+        XCTAssertTrue(page.truncated)
         XCTAssertEqual(page.nextToken, "tok123")
         let last = "<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>b</Key></Contents></ListBucketResult>"
-        XCTAssertNil(S3XMLParser.parseObjectsPage(Data(last.utf8)).nextToken)
+        let final = S3XMLParser.parseObjectsPage(Data(last.utf8))
+        XCTAssertFalse(final.truncated)
+        XCTAssertNil(final.nextToken)
+        let broken = "<ListBucketResult><IsTruncated>true</IsTruncated><Contents><Key>c</Key></Contents></ListBucketResult>"
+        let missing = S3XMLParser.parseObjectsPage(Data(broken.utf8))
+        XCTAssertTrue(missing.truncated)
+        XCTAssertNil(missing.nextToken)
     }
 
     /// Fixerad, icke tidsberoende SigV4-vektor — härledd ur en oberoende

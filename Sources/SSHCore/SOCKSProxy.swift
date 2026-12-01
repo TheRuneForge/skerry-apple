@@ -60,6 +60,8 @@ final class SOCKSHandshakeHandler: ChannelInboundHandler {
 
     private var state: State = .awaitingGreeting
     private var buffer: ByteBuffer!
+    /// Bytes read after the CONNECT request: replayed to the next handler when this one is removed.
+    private var pending: ByteBuffer?
     private let onRequest: (SOCKSConnectRequest, ByteBuffer) -> Void
     private let onError: (Error) -> Void
 
@@ -72,17 +74,21 @@ final class SOCKSHandshakeHandler: ChannelInboundHandler {
         buffer = context.channel.allocator.buffer(capacity: 0)
     }
 
+    func handlerRemoved(context: ChannelHandlerContext) {
+        // The glue pair is installed before this handler is removed, so it receives these bytes.
+        if let bytes = pending, bytes.readableBytes > 0 {
+            pending = nil
+            context.fireChannelRead(NIOAny(bytes))
+            context.fireChannelReadComplete()
+        }
+    }
+
     func channelRead(context: ChannelHandlerContext, data: NIOAny) {
-        // `removeHandler` tar inte effekt omedelbart bara för att den
-        // anropas — pipelinen kan hinna leverera ytterligare `channelRead`
-        // till den här handlern INNAN borttagningen faktiskt slår igenom
-        // (bevisat empiriskt: ett verkligt end-to-end-test misslyckades
-        // tyst utan den här grenen). Måste alltså vidarebefordra rakt
-        // igenom istället för att bara droppa — annars äts applikationsdata
-        // som råkar komma in i det fönstret upp tyst, precis som den skulle
-        // ha gjort om `GlueHandler` redan var på plats.
+        // Bytes that arrive after the request but before the glue pair has taken over are kept
+        // here and replayed, in order, when this handler is removed (`handlerRemoved`).
         guard state != .done else {
-            context.fireChannelRead(data)
+            var late = unwrapInboundIn(data)
+            if pending == nil { pending = late } else { pending?.writeBuffer(&late) }
             return
         }
         var incoming = unwrapInboundIn(data)
@@ -104,6 +110,7 @@ final class SOCKSHandshakeHandler: ChannelInboundHandler {
                 // `onRequest` som skriver dem vidare EFTER att glue-paret
                 // installerats.
                 let leftover = buffer.readSlice(length: buffer.readableBytes) ?? ByteBuffer()
+                if leftover.readableBytes > 0 { pending = leftover }
                 // Stop reading until the glue pair is installed: bytes read in between
                 // would reach the pipeline tail and be dropped.
                 _ = context.channel.setOption(ChannelOptions.autoRead, value: false)
@@ -322,23 +329,14 @@ extension SSHSession {
                 // `inboundChannel`s egen event loop (samma resonemang som
                 // race-fixen i `PortForward.swift`).
                 do {
-                    try inboundChannel.pipeline.syncOperations.removeHandler(name: SOCKSHandshakeHandler.handlerName)
                     let (ours, theirs) = GlueHandler.matchedPair()
                     try inboundChannel.pipeline.syncOperations.addHandler(ours)
                     try sshChildChannel.pipeline.syncOperations.addHandler(theirs)
+                    // Removing the handshake handler replays any bytes the client sent early.
+                    try inboundChannel.pipeline.syncOperations.removeHandler(name: SOCKSHandshakeHandler.handlerName)
                 } catch {
                     inboundChannel.close(promise: nil)
                     return
-                }
-                // Ovanligt, men klienten kan (i strid med RFC 1928, som säger
-                // att den ska vänta på svaret) ha skickat applikationsdata i
-                // SAMMA TCP-läsning som CONNECT-begäran — de bytesen låg kvar
-                // i handskakningshandlerns buffer och hade annars tappats.
-                // Nu när glue-paret är på plats,
-                // spela in dem genom pipelinen som om de just anlänt.
-                if leftover.readableBytes > 0 {
-                    inboundChannel.pipeline.fireChannelRead(NIOAny(leftover))
-                    inboundChannel.pipeline.fireChannelReadComplete()
                 }
                 _ = inboundChannel.setOption(ChannelOptions.autoRead, value: true)
                 // REP 0x00 (lyckades), ATYP 0x01 (IPv4), BND.ADDR/PORT 0.0.0.0:0

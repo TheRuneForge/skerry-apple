@@ -82,11 +82,8 @@ public enum ExternalBinaryFetcher {
 
         let destination = cacheDir.appendingPathComponent(binaryName)
         let cachedIsSymlink = (try? FileManager.default.destinationOfSymbolicLink(atPath: destination.path)) != nil
-        // Never read more than a download may be: a larger file cannot be a valid cache entry.
-        let cachedSize = ((try? FileManager.default.attributesOfItem(atPath: destination.path))?[.size] as? NSNumber)?.intValue ?? 0
         if !cachedIsSymlink,
-           cachedSize <= BoundedBinaryDownload.limit,
-           let existing = try? Data(contentsOf: destination),
+           let existing = readCached(destination),
            sha256Hex(existing) == expected {
             return destination
         }
@@ -132,6 +129,15 @@ public enum ExternalBinaryFetcher {
         }
 
         return destination
+    }
+
+    /// Reads the cache file through one open handle and never more than a download may be,
+    /// so a file that is replaced after a size check cannot be loaded whole. Nil when it is larger.
+    private static func readCached(_ url: URL) -> Data? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        let data = (try? handle.read(upToCount: BoundedBinaryDownload.limit + 1)) ?? Data()
+        return data.count <= BoundedBinaryDownload.limit ? data : nil
     }
 
     static func sha256Hex(_ data: Data) -> String {

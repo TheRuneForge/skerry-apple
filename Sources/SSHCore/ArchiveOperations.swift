@@ -22,15 +22,30 @@ public enum ArchiveOperations {
         return "cd \(shellQuote(directory)) && tar czf \(shellQuote(archiveName)) -- \(quotedPaths)"
     }
 
-    /// Validates every member before extracting anything: no absolute or `..` paths, no
-    /// device nodes, no link that points outside the archive root, and no member below a
-    /// link created by the same archive. Needs Python 3 on the remote host, like the ZIP extractor.
+    /// Validates every member before extracting anything (no absolute or `..` paths, no devices,
+    /// no link that leaves the root, nothing below a link of the same archive), and extracts with
+    /// Python's `data` filter, which also checks link targets against what is on disk. A regular file
+    /// replaces its destination as a new inode, so an existing hard link cannot be written through.
+    /// Needs Python 3 with `tarfile.data_filter` (3.12, or the 3.8.17, 3.9.17, 3.10.12 and 3.11.4
+    /// security releases); older versions are refused instead of extracting without protection.
     public static func extractTarGzCommand(archiveName: String, in directory: String) -> String {
         let script = #"""
-        import posixpath, sys, tarfile
+        import os, posixpath, sys, tarfile
+
+        if not hasattr(tarfile, "data_filter"):
+            sys.exit("This Python cannot extract tar archives safely; update Python 3 on the host")
 
         def clean(name):
             return [part for part in name.split("/") if part not in ("", ".")]
+
+        def safe_filter(member, dest):
+            member = tarfile.data_filter(member, dest)
+            if member is not None and member.isfile():
+                # Create a new inode: never write through an existing file or hard link.
+                target = os.path.join(dest, member.name)
+                if os.path.lexists(target) and not os.path.isdir(target):
+                    os.unlink(target)
+            return member
 
         with tarfile.open(sys.argv[1], "r:gz") as archive:
             members = archive.getmembers()
@@ -49,8 +64,7 @@ public enum ArchiveOperations {
                     links.add(tuple(parts))
                 elif not (member.isfile() or member.isdir()):
                     raise ValueError("Unsupported tar member type")
-            kwargs = {"filter": "tar"} if hasattr(tarfile, "tar_filter") else {}
-            archive.extractall(members=members, **kwargs)
+            archive.extractall(path=".", members=members, filter=safe_filter)
         """#
         return "cd \(shellQuote(directory)) && python3 -c \(shellQuote(script)) \(shellQuote("./" + archiveName))"
     }
