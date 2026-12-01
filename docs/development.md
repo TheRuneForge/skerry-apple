@@ -41,4 +41,4 @@ zensical build --clean --strict
 
 ## Merging
 
-Squash merges only, through GitHub's merge queue, with signed commits and code-owner review for workflow changes. Enable auto-merge on the pull request and let the queue merge it.
+Squash merges only, through GitHub's merge queue, with signed commits and code-owner review for workflow changes. Mark the pull request ready and enable auto-merge in the same step, once its content is final (reviews run, checks green, no findings), and let the queue merge it. See `docs/agents/repository-automation.md`.
