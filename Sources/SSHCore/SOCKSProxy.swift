@@ -104,6 +104,9 @@ final class SOCKSHandshakeHandler: ChannelInboundHandler {
                 // `onRequest` som skriver dem vidare EFTER att glue-paret
                 // installerats.
                 let leftover = buffer.readSlice(length: buffer.readableBytes) ?? ByteBuffer()
+                // Stop reading until the glue pair is installed: bytes read in between
+                // would reach the pipeline tail and be dropped.
+                _ = context.channel.setOption(ChannelOptions.autoRead, value: false)
                 onRequest(request, leftover)
             }
         } catch {
@@ -325,6 +328,7 @@ extension SSHSession {
                     inboundChannel.pipeline.fireChannelRead(NIOAny(leftover))
                     inboundChannel.pipeline.fireChannelReadComplete()
                 }
+                _ = inboundChannel.setOption(ChannelOptions.autoRead, value: true)
                 // REP 0x00 (lyckades), ATYP 0x01 (IPv4), BND.ADDR/PORT 0.0.0.0:0
                 // — vi binder ingen egen socket (tunnlar bara), så en meningsfull
                 // bind-adress finns inte; 0.0.0.0:0 är den vedertagna platshållaren.

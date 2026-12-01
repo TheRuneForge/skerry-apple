@@ -18,7 +18,15 @@ enum ProcessRunner {
         let exitCode: Int32
     }
 
-    static func run(executableURL: URL, arguments: [String], environment: [String: String]? = nil) throws -> Result {
+    enum RunError: Error, Equatable {
+        case timedOut
+    }
+
+    /// Terminates the child and throws `RunError.timedOut` when it has not finished after `timeout` seconds.
+    static func run(
+        executableURL: URL, arguments: [String], environment: [String: String]? = nil,
+        timeout: TimeInterval = 120
+    ) throws -> Result {
         let process = Process()
         process.executableURL = executableURL
         process.arguments = arguments
@@ -34,6 +42,8 @@ enum ProcessRunner {
         process.standardOutput = stdout
         process.standardError = stderr
         try process.run()
+        let watchdog = Watchdog(process)
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout) { watchdog.fire() }
         // stdout och stderr MÅSTE läsas konkurrent, inte sekventiellt: om
         // barnprocessen skriver tillräckligt till stderr för att fylla OS-
         // pipebufferten medan vi fortfarande blockerar i den sekventiella
@@ -49,7 +59,31 @@ enum ProcessRunner {
         let outData = stdoutThread.join()
         let errData = stderrThread.join()
         process.waitUntilExit()
+        if watchdog.fired { throw RunError.timedOut }
         return Result(stdout: outData, stderr: errData, exitCode: process.terminationStatus)
+    }
+}
+
+/// Ends a child that overruns its deadline. `Process` is not `Sendable`, so access goes through a lock.
+private final class Watchdog: @unchecked Sendable {
+    private let process: Process
+    private let lock = NSLock()
+    private var didFire = false
+
+    init(_ process: Process) { self.process = process }
+
+    var fired: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return didFire
+    }
+
+    func fire() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard process.isRunning else { return }
+        didFire = true
+        process.terminate()
     }
 }
 

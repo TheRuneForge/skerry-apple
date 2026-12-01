@@ -238,11 +238,22 @@ public actor S3Client {
     }
 
     public func listObjects(bucket: String, prefix: String? = nil) async throws -> [S3Object] {
-        var query: [(String, String)] = [("list-type", "2")]
-        if let prefix { query.append(("prefix", prefix)) }
-        let (data, response) = try await request(method: "GET", pathSegments: [bucket], queryItems: query)
-        try requireSuccess(data, response)
-        return S3XMLParser.parseObjects(data)
+        var objects: [S3Object] = []
+        var token: String?
+        var seenTokens = Set<String>()
+        // A page holds at most 1000 keys; follow the continuation token until the listing ends.
+        while true {
+            var query: [(String, String)] = [("list-type", "2")]
+            if let prefix { query.append(("prefix", prefix)) }
+            if let token { query.append(("continuation-token", token)) }
+            let (data, response) = try await request(method: "GET", pathSegments: [bucket], queryItems: query)
+            try requireSuccess(data, response)
+            let page = S3XMLParser.parseObjectsPage(data)
+            objects += page.objects
+            // Stop on a missing or repeated token so a misbehaving server cannot loop forever.
+            guard let next = page.nextToken, seenTokens.insert(next).inserted else { return objects }
+            token = next
+        }
     }
 
     public func putObject(bucket: String, key: String, data body: Data, contentType: String? = nil) async throws {
@@ -298,6 +309,8 @@ enum S3XMLParser {
 
     private final class ObjectsDelegate: NSObject, XMLParserDelegate {
         var objects: [S3Object] = []
+        var isTruncated = ""
+        var nextToken = ""
         private var currentElement = ""
         private var currentKey: String?
         private var currentSize: String?
@@ -309,7 +322,14 @@ enum S3XMLParser {
             if name == "Contents" { inContents = true; currentKey = nil; currentSize = nil; currentModified = nil }
         }
         func parser(_ parser: XMLParser, foundCharacters string: String) {
-            guard inContents else { return }
+            if !inContents {
+                switch currentElement {
+                case "IsTruncated": isTruncated += string
+                case "NextContinuationToken": nextToken += string
+                default: break
+                }
+                return
+            }
             switch currentElement {
             case "Key": currentKey = (currentKey ?? "") + string
             case "Size": currentSize = (currentSize ?? "") + string
@@ -318,6 +338,8 @@ enum S3XMLParser {
             }
         }
         func parser(_ parser: XMLParser, didEndElement name: String, namespaceURI: String?, qualifiedName: String?) {
+            // Whitespace between elements must not be appended to the previous element.
+            currentElement = ""
             if name == "Contents" {
                 if let currentKey {
                     objects.append(S3Object(
@@ -356,11 +378,18 @@ enum S3XMLParser {
     }
 
     static func parseObjects(_ data: Data) -> [S3Object] {
+        parseObjectsPage(data).objects
+    }
+
+    /// `nextToken` is set only when the response says the listing is truncated.
+    static func parseObjectsPage(_ data: Data) -> (objects: [S3Object], nextToken: String?) {
         let delegate = ObjectsDelegate()
         let parser = XMLParser(data: data)
         parser.delegate = delegate
         _ = parser.parse()
-        return delegate.objects
+        let token = delegate.nextToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        let truncated = delegate.isTruncated.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == "true"
+        return (delegate.objects, truncated && !token.isEmpty ? token : nil)
     }
 
     static func parseError(_ data: Data) -> (code: String, message: String) {

@@ -22,8 +22,37 @@ public enum ArchiveOperations {
         return "cd \(shellQuote(directory)) && tar czf \(shellQuote(archiveName)) -- \(quotedPaths)"
     }
 
+    /// Validates every member before extracting anything: no absolute or `..` paths, no
+    /// device nodes, no link that points outside the archive root, and no member below a
+    /// link created by the same archive. Needs Python 3 on the remote host, like the ZIP extractor.
     public static func extractTarGzCommand(archiveName: String, in directory: String) -> String {
-        "cd \(shellQuote(directory)) && tar xzf \(shellQuote(archiveName))"
+        let script = #"""
+        import posixpath, sys, tarfile
+
+        def clean(name):
+            return [part for part in name.split("/") if part not in ("", ".")]
+
+        with tarfile.open(sys.argv[1], "r:gz") as archive:
+            members = archive.getmembers()
+            links = set()
+            for member in members:
+                parts = clean(member.name)
+                if member.name.startswith("/") or ".." in parts or (not parts and not member.isdir()):
+                    raise ValueError("Unsafe tar member path")
+                if any(tuple(parts[:i]) in links for i in range(1, len(parts) + 1)):
+                    raise ValueError("Tar member below a link")
+                if member.issym() or member.islnk():
+                    base = posixpath.dirname("/".join(parts)) if member.issym() else ""
+                    target = posixpath.normpath(posixpath.join(base, member.linkname))
+                    if member.linkname.startswith("/") or target == ".." or target.startswith("../"):
+                        raise ValueError("Unsafe tar link target")
+                    links.add(tuple(parts))
+                elif not (member.isfile() or member.isdir()):
+                    raise ValueError("Unsupported tar member type")
+            kwargs = {"filter": "tar"} if hasattr(tarfile, "tar_filter") else {}
+            archive.extractall(members=members, **kwargs)
+        """#
+        return "cd \(shellQuote(directory)) && python3 -c \(shellQuote(script)) \(shellQuote("./" + archiveName))"
     }
 
     /// `zip`, till skillnad från `tar -f`, tar arkivnamnet som ett RENT

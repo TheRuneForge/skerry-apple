@@ -82,7 +82,10 @@ public enum ExternalBinaryFetcher {
 
         let destination = cacheDir.appendingPathComponent(binaryName)
         let cachedIsSymlink = (try? FileManager.default.destinationOfSymbolicLink(atPath: destination.path)) != nil
+        // Never read more than a download may be: a larger file cannot be a valid cache entry.
+        let cachedSize = ((try? FileManager.default.attributesOfItem(atPath: destination.path))?[.size] as? NSNumber)?.intValue ?? 0
         if !cachedIsSymlink,
+           cachedSize <= BoundedBinaryDownload.limit,
            let existing = try? Data(contentsOf: destination),
            sha256Hex(existing) == expected {
             return destination
@@ -139,7 +142,7 @@ public enum ExternalBinaryFetcher {
 // A separate session retains the injected configuration (including URLProtocol mocks),
 // while enforcing redirect and memory limits before URLSession follows or buffers data.
 final class BoundedBinaryDownload: NSObject, URLSessionDataDelegate, @unchecked Sendable {
-    private static let limit = 256 * 1024 * 1024
+    static let limit = 256 * 1024 * 1024
     private let suppliedSession: URLSession?
     private var data = Data()
 
