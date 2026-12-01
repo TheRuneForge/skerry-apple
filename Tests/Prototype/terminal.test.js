@@ -1,19 +1,13 @@
 // Run with: node --test Tests/Prototype/terminal.test.js
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const test = require('node:test');
-const vm = require('node:vm');
+
+const originalDocument = globalThis.document;
+test.after(() => { globalThis.document = originalDocument; });
 
 function prototype() {
-  const html = fs.readFileSync(path.join(__dirname, '../../docs/prototype/skerry-gui.html'), 'utf8');
-  // This checked-in fixture is trusted local prototype HTML, not remote or user-controlled input.
-  const open = html.indexOf('<script>');
-  assert.notEqual(open, -1, 'the prototype has no opening script element');
-  const start = open + '<script>'.length;
-  const end = html.indexOf('</script>', start);
-  assert.notEqual(end, -1, 'the prototype has no closing script element');
-  const script = html.slice(start, end);
+  const file = path.join(__dirname, '../../docs/prototype/skerry-gui.js');
   const elements = new Map();
   const listeners = {};
   const document = {
@@ -24,7 +18,11 @@ function prototype() {
     },
     addEventListener(type, listener) { listeners[type] = listener; }
   };
-  vm.runInNewContext(script, { document, setTimeout });
+  // The script is a plain file that the prototype page loads with a script element.
+  // Run it again for every test so each one starts from a fresh state.
+  globalThis.document = document;
+  delete require.cache[require.resolve(file)];
+  require(file);
   function act(act, id) {
     listeners.click({ target: { closest: () => ({ dataset: { act, id } }) } });
   }

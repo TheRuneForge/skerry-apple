@@ -202,11 +202,12 @@ public final class DynamicPortForward {
     }
 
     public func close() async {
+        // Stop accepting first, so no connection can appear after the snapshot.
+        try? await serverChannel.close().get()
         let channels = activeChannels.withLockedValue { $0 }
         for (_, channel) in channels {
             try? await channel.close().get()
         }
-        try? await serverChannel.close().get()
     }
 }
 
