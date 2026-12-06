@@ -16,7 +16,7 @@ python3 Tests/cli_password_prompt_test.py
 | --- | --- | --- |
 | `ci.yml` | merge queue only | `swift build`, `swift test` and the two Python tests on `macos-latest` |
 | `security.yml` | merge queue, weekly | Semgrep SAST with SARIF upload to code scanning; pull requests from forks upload no SARIF and get a text summary in the job log |
-| CodeQL | default setup | Code scanning for Swift, Python, JavaScript, Ruby and Actions. For Swift, autobuild builds the root package, so `SSHCore` and `skerry-cli` are analysed; `App/` and `Tests/` are not (an Xcode build under CodeQL's tracer took over 50 minutes per platform). The Swift job takes about 20 minutes either way, because CodeQL traces the whole build and extracts every dependency that is compiled |
+| `codeql.yml` | `main` after a merge, weekly, manual | Code scanning for Swift, Python, JavaScript, Ruby and Actions. For Swift, autobuild builds the root package, so `SSHCore` and `skerry-cli` are analysed; `App/` and `Tests/` are not (an Xcode build under CodeQL's tracer took over 50 minutes per platform). The Swift job takes about 20 minutes either way, because CodeQL traces the whole build and extracts every dependency that is compiled. It does not run on pull requests, because the Swift job waits for a macOS runner |
 | `pages.yml` | pull requests, `main` | Builds the documentation with zensical; deploys it to GitHub Pages from `main` |
 | `labeler.yml`, `assign.yml`, `security-alert-issues.yml` | pull requests, issues, schedule | Labels, assignees and security alert issues |
 
