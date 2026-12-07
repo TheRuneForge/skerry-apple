@@ -1,10 +1,11 @@
 name: Docs
 
 on:
-  pull_request:
+  merge_group:
+    types: [checks_requested]
+    branches: [main]
   push:
     branches: [main]
-  workflow_dispatch:
 
 permissions:
   contents: read
