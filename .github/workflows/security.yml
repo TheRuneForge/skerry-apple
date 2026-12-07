@@ -77,7 +77,7 @@ jobs:
             if length == 0 then "No findings reported."
             else .[] |
               (if any(.suppressions[]?; .kind == "inSource") then "Suppressed" else "Finding" end) as $kind |
-              ([.locations[]?.physicalLocation? | select(.artifactLocation.uri != null) | "(.artifactLocation.uri):(.region.startLine // 1)"] | join(", ") | @json) as $where |
-              "($kind): (.ruleId // "unknown") at ($where)"
+              ([.locations[]?.physicalLocation? | select(.artifactLocation.uri != null) | "\(.artifactLocation.uri):\(.region.startLine // 1)"] | join(", ") | @json) as $where |
+              "\($kind): \(.ruleId // "unknown") at \($where)"
             end
           ' "$SARIF_FILE"
