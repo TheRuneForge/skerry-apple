@@ -10,7 +10,7 @@ This page is for coding agents and maintainers. Read it before you change a runn
 - `-o Acquire::Retries=3` makes apt retry a download that fails. Without it a single dropped connection to the archive fails the job (it did, on `security.ubuntu.com`).
 - `echo /usr/bin >> "$GITHUB_PATH"` makes the installed programs come before the toolchains the runner image ships itself.
 - Do not use `setup-node`, `setup-python`, `dtolnay/rust-toolchain` or similar actions for a toolchain.
-- Dependabot does not manage these packages: it has no apt ecosystem, and `.github/dependabot.yml` has none for them. The revisions that unattended upgrades would install on a machine arrive through the `MAJOR.MINOR.*` pin instead. Dependabot covers what it can read: workflow actions, Swift packages, gems and the documentation tools.
+- Dependabot does not manage these packages: it has no apt ecosystem, and `.github/dependabot.yml` has none for them. The revisions that unattended upgrades would install on a machine arrive through the `MAJOR.MINOR.*` pin instead. Dependabot covers what it can read: workflow actions, Swift packages and gems.
 
 ## Reference: what Ubuntu says is new in 26.04
 
@@ -28,13 +28,13 @@ Versions were read from the Ubuntu archive indexes (`dists/resolute`, `dists/res
 
 | Package | Pinned | Version in the 26.04 release | Component | Newest in updates | Installed by |
 |---|---|---|---|---|---|
-| `python3` | `3.14.*` | `3.14.3-0ubuntu2` | main | none | `pages.yml` |
-| `python3.14` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
-| `python3.14-minimal` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
-| `libpython3.14-minimal` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
-| `libpython3.14-stdlib` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
-| `python3-venv` | `3.14.*` | `3.14.3-0ubuntu2` | universe | none | `pages.yml` |
-| `python3.14-venv` | `3.14.*` | `3.14.4-1` | universe | `3.14.4-1ubuntu0.2` | `pages.yml` |
+| `python3` | `3.14.*` | `3.14.3-0ubuntu2` | main | none | `docs.yml` |
+| `python3.14` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `docs.yml` |
+| `python3.14-minimal` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `docs.yml` |
+| `libpython3.14-minimal` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `docs.yml` |
+| `libpython3.14-stdlib` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `docs.yml` |
+| `mkdocs` | `1.6.*` | `1.6.1+dfsg1-2` | universe | none | `docs.yml` |
+| `mkdocs-material` | `9.6.*` | `9.6.4-1build1` | universe | none | `docs.yml` |
 
 The part of a version after the minor number is what a pin leaves free: the patch level and the Ubuntu revision, the part after the last hyphen. Updates in `-updates` and `-security` change that revision: for these packages in 24.04, over two and a half years, only the revision changed (`python3.12` 3.12.3-1 to 3.12.3-1ubuntu0.17, `rustc` 1.75.0 revision 7 to 7.4), and in 26.04 so far `python3.14` went from 3.14.4-1 to 3.14.4-1ubuntu0.2. The part before the hyphen is the upstream version, and for these packages it has not changed. That is what has been observed, not a promise: other packages do get new upstream versions in updates (OpenJDK 21.0.3 to 21.0.13.1 in 24.04, `golang-1.26-go` 1.26.0 to 1.26.8 in 26.04).
 
@@ -68,8 +68,8 @@ So within a release the upstream version of these packages does not change. What
 
 ## Changing a version
 
-- **A new minor version within 26.04.** Change the pin in every `apt-get install` command that names the package and in the table above, in the same pull request. Packages that Ubuntu builds together are changed together: the whole `python3.14` family (`python3.14`, `python3.14-minimal`, `libpython3.14-minimal`, `libpython3.14-stdlib`, `python3.14-venv`) takes the same pin, and the versioned package names change with it (a move to Python 3.15 renames `python3.14` and its siblings to `python3.15` as well as changing `3.14.*` to `3.15.*`; check the unversioned `python3` and `python3-venv` pins too), and so do `rustc-1.93`, `cargo-1.93`, `rustfmt-1.93` and `rust-1.93-clippy`; a pin on only one of them can make `apt-get install` fail. The version is on `https://packages.ubuntu.com/resolute-updates/<package>` (or `resolute-security`), in `apt-cache policy <package>` on a 26.04 machine, or in `http://archive.ubuntu.com/ubuntu/dists/resolute-updates/<main|universe>/binary-amd64/Packages.gz`.
+- **A new minor version within 26.04.** Change the pin in every `apt-get install` command that names the package and in the table above, in the same pull request. Packages that Ubuntu builds together are changed together: the whole `python3.14` family (`python3.14`, `python3.14-minimal`, `libpython3.14-minimal`, `libpython3.14-stdlib`) takes the same pin, and the versioned package names change with it (a move to Python 3.15 renames `python3.14` and its siblings to `python3.15` as well as changing `3.14.*` to `3.15.*`; check the unversioned `python3` pin too), and so do `rustc-1.93`, `cargo-1.93`, `rustfmt-1.93` and `rust-1.93-clippy`; a pin on only one of them can make `apt-get install` fail. The version is on `https://packages.ubuntu.com/resolute-updates/<package>` (or `resolute-security`), in `apt-cache policy <package>` on a 26.04 machine, or in `http://archive.ubuntu.com/ubuntu/dists/resolute-updates/<main|universe>/binary-amd64/Packages.gz`.
 - **A new release.** When GitHub moves `ubuntu-latest` to the next LTS, a pinned major.minor may not exist there and `apt-get install` fails. That failure is the signal. Look up the versions in the new release the same way, change the pins and this page.
 - Nothing checks the pins automatically. Because patch levels float, two packages of one family can briefly sit at different patch levels in `resolute-updates`; then `apt-get install` can fail without any change to the pins. Run the job again. If it keeps failing with the same patch levels, pin the lagging package family to one explicit full version from `apt-cache policy` (for example `python3.14=3.14.4-1ubuntu0.2`) until the archive has converged, then put the `MAJOR.MINOR.*` pin back.
 
-Not covered by the pins, because they do not come from the Ubuntu archive: the macOS job uses the runner's own Xcode and Swift; the documentation build installs its Python tools from `requirements-docs.txt` into a virtual environment (Zensical is not an Ubuntu package); and the Semgrep job runs the Semgrep container image, because Semgrep is not an Ubuntu package either.
+Not covered by the pins, because they do not come from the Ubuntu archive: the macOS job uses the runner's own Xcode and Swift, and the Semgrep job runs the Semgrep container image, because Semgrep is not an Ubuntu package either.

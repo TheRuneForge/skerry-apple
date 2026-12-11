@@ -1,7 +1,7 @@
 # Utveckling
 
-Den engelska sidan `docs/development.md` är förlagan; den här kopian täcker det som ändrats i pull request-rutinen.
+Den engelska sidan docs/development.md är förlagan.
 
 ## Merge
 
-Endast squash-merge, genom GitHubs merge-kö, med signerade commits och kodägargranskning för workflow-ändringar. Markera pull requesten redo och slå på auto-merge i samma steg, när innehållet är slutgiltigt (granskningar körda, checkar gröna, inga fynd), och låt kön mergea den. Se `docs/sv/agents/repository-automation.md`.
+Endast squash-merge; ingen merge-kö används. Låt ändringar ligga i en Draft-PR tills implementationen och de lokala kontrollerna är klara. Markera den Ready, invänta en genomförd CodeRabbit-granskning av exakt aktuell head, åtgärda eller bedöm fynden och aktivera därefter auto-merge med squash med obligatoriska kontroller och godkännanden intakta. Workflow-ändringar kräver ägargranskningen som anges i CODEOWNERS. Se docs/sv/agents/repository-automation.md.

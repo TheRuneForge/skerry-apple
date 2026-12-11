@@ -1,23 +1,33 @@
-# Automation i repot
+# Automatisering i repot
 
-Vad repot gör själv, och vad det behöver från ägaren. Läs detta innan du ändrar en etikett, en tilldelningsregel, larmärendena, mergeprocessen eller ett beroendeverktyg. Engelska sidan `docs/agents/repository-automation.md` är förlagan.
+Den här sidan beskriver den automation som faktiskt är aktiverad i repot och vilka kontroller som krävs innan en ändring mergas.
 
-## Rutinen för pull requests
+## Grenar och skydd
 
-Det här är hela kedjan för en ändring. Agenten kör den från start till slut; ägaren avgör bara frågor om workflows och policy (steg 7).
+- Feature- och underhålls-PR:er riktas mot dev. main är releasegrenen; befordran från dev till main styrs av ägaren.
+- Pusha aldrig direkt till dev eller main. Aktuella GitHub-rulesets styr vilka obligatoriska kontroller och godkännanden som krävs.
+- Pull requests mergas med squash och linjär historik. Ändringar i .github/workflows/, .github/scripts/ eller CODEOWNERS kräver ägargranskningen som anges i CODEOWNERS.
+- Ingen merge-kö används. Lägg inte till en kö eller merge_group-triggers utan uttrycklig begäran från ägaren.
 
-1. **Draft.** Öppna pull requesten som draft. Kör de tester och linters som går att köra, sedan en kodgranskning och en säkerhetsgranskning av grenen. Åtgärda fynden medan den fortfarande är draft; fixar på en draft räknas inte mot de två fixrundorna i steg 4, som börjar när pull requesten är redo för granskning.
-2. **Ready och auto-merge, tillsammans.** När granskningarna har körts, alla checkar som körs på draften är gröna (bygget och testerna i `ci.yml` och skanningen i `security.yml` körs bara i merge-kön, så kör det som går lokalt först; ett fel i kön hanteras enligt steg 4), inga fynd återstår och ändringen är den som beställdes: markera pull requesten "Ready for review" och slå på auto-merge (squash) i samma steg. Om något av detta inte stämmer förblir den draft.
-3. **Följ den.** De automatiska granskningarna och kodskanningen körs nu. Läs varje granskningskommentar, fynd och checklogg tills de är klara. En automatisk granskning kan bli klar efter att auto-merge slagits på: kommer ett fynd på nuvarande head innan kön har mergat, stäng av auto-merge (`gh pr merge <n> --disable-auto`) medan du fixar det, och slå på det igen med fixen, efter att de lokala kontrollerna och kod- och säkerhetsgranskningen har körts på fix-committen. Ligger pull requesten redan i merge-kön tar inte avstängd auto-merge bort den: ta bort den ur kön också ("Remove from queue" på pull requesten); kan du inte göra det själv, säg till ägaren direkt. Om rulesetet också ska kräva en granskning före merge är ägarens beslut.
-4. **Fixrundor, högst två.** Ett fynd, en granskningskommentar, en mergekonflikt (merga basen in i grenen, skriv aldrig om historiken) eller en misslyckad check, även ett fel i merge-gruppens checkar i kön, åtgärdas i samma pull request, som en commit per runda med fixarna för allt som är öppet vid tillfället. Kör samma kontroller lokalt först. Inget annat pushas till en pull request som är redo: ingen ny omfattning, ingen orelaterad uppstädning, ingen commit från en bot. Det blir en ny pull request.
-5. **Tredje rundan: skriv om.** Är den fortfarande inte grön och fri från fynd efter den andra fixrundan, pusha inte en tredje. Läs alla granskningar, fynd, konflikter, misslyckade checkar och loggar. Skriv om hela ändringen från grunden på en ny gren med en ny draft-pull request, med det de två försöken och loggarna visade. Därefter i den här ordningen: stäng av auto-merge på den gamla pull requesten och ta bort den ur kön om den ligger där; kontrollera att den inte har mergats; flytta alla pull requests som är staplade på dess gren till den nya grenen; stäng den gamla pull requesten; ta bort dess gren; kontrollera en gång till att den inte mergades. Har den mergats någon gång: flytta de staplade pull requesterna till `main` och merga `main` in i dem, stanna och stäng den nya draften. Förbrukar den omskrivna pull requesten också sina två fixrundor: skriv inte om igen, stanna och rapportera till ägaren.
-6. **Ersatta pull requests.** När en ny pull request ersätter en annan, stäng den gamla själv och säg vilken som ersatte den.
-7. **Vad som är ägarens.** En ändring av `.github/workflows/`, `.github/scripts/` eller `CODEOWNERS` behöver ägarens granskning och godkännande (se CODEOWNERS), och likaså ett policybeslut som en ändring av rulesetet. Agenten förbereder dessa men avgör dem inte, och väntar inte på ägaren för något annat. En pull request som behöver ägarens granskning markeras redo med auto-merge på som alla andra; medan den väntar på granskningen pushas inget till den, och väntan är inget fel och ingen fixrunda.
+## Pull request-livscykel
 
-## Merge
+1. Öppna en Draft-PR och låt den vara Draft medan arbetet pågår.
+2. Kör relevanta tester, linters, kodgranskning och säkerhetsgranskning lokalt. Samla relaterade fixar i en signerad commit och en push; använd inte CI eller granskningsbotar för felsökning.
+3. När implementationen och den lokala valideringen är klara, markera PR:en Ready for review. Aktivera inte auto-merge ännu.
+4. Verifiera att CodeRabbit har granskat exakt aktuell PR-head. En överhoppad check, kvotbegränsning eller grön status utan en faktisk granskningsinlämning räknas inte. Det här publika repot kräver manuell start: använd kryssrutan Trigger review i CodeRabbits statuskommentar eller kommentaren @coderabbitai review. Kontrollera att granskningens commit-SHA motsvarar aktuell PR-head. Vid kvotbegränsning väntar du på inkluderad kapacitet; använd inte betalda eller on-demand-granskningar.
+5. Om ett fynd kräver en ny commit, återställ PR:en till Draft, åtgärda alla öppna fynd i en sammanhållen signerad commit och en push, validera lokalt, markera sedan Ready och invänta en ny granskning. Pusha aldrig nytt arbete till en Ready-PR.
+6. Aktivera auto-merge med squash först när aktuell head har granskats, fynden är åtgärdade eller uttryckligen bedömda, obligatoriska kontroller är gröna och nödvändiga mänskliga godkännanden finns. Knyt aktiveringen till granskad SHA med gh pr merge --auto --squash --match-head-commit "$REVIEWED_HEAD_SHA". Låt auto-merge vara avstängt medan granskningen väntar.
+7. Slå inte ihop PR:er manuellt och skapa inga merge-/rebase-commits. Ändra inte PR-head efter att auto-merge aktiverats.
 
-- Auto-merge slås på med `gh pr merge --auto --squash`, i samma steg som "Ready for review" och bara när innehållet är slutgiltigt (se rutinen ovan). Kön uppdaterar grenen mot `main`, kör checkarna på merge-gruppen och mergar när allt är grönt.
-- En pull request som ändrar `.github/workflows/`, skripten de kör i `.github/scripts/` eller `CODEOWNERS` behöver en granskning av ägaren som anges i `CODEOWNERS`. Inget annat omfattas, så andra ändringar behöver ingen kodägargranskning.
-- Rulesetet finns i repots inställningar, inte i en fil. Ett workflow som styr en merge måste också triggas på `merge_group`, annars ser kön aldrig dess resultat.
+## Workflows
 
-För etiketter, tilldelning, larmärenden, beroenden och pinning av actions gäller den engelska sidan `docs/agents/repository-automation.md` tills de avsnitten har översatts.
+- .github/workflows/ci.yml kör Swift-bygge, tester och CLI-testet för lösenordspromptar på pull requests mot dev. Ändringar som enbart gäller Markdown eller docs/ hoppas över. Workflowet använder macos-latest.
+- .github/workflows/docs.yml bygger MkDocs-sajten för dokumentations-PR:er mot dev eller main. En push till main bygger och publicerar sajten till GitHub Pages när dokumentationsunderlag ändras. MkDocs och Material installeras från Ubuntu APT med major.minor-pinnar. Äldre publiceringskörningar hoppas bara över när en senare main-commit också ändrar dokumentationsunderlag; en senare commit som enbart ändrar källkod gör inte det redan byggda dokumentationsartefaktet inaktuellt.
+- .github/workflows/release-please.yml körs vid pushar till main och riktar release-PR:en mot main. När release-PR:en mergas skapas versionstaggen och GitHub-releasen.
+- Det finns inget workflow för automatisk stängning av inaktuella issues. Etiketter och ansvariga hanteras manuellt i GitHub. Bevaka säkerhetslarm i repots flik Security och via GitHubs aviseringar; inget workflow omvandlar dessa larm till issues.
+
+## Beroenden och action-låsning
+
+Dependabot uppdaterar Swift-paket, fastlane-gems, Python-krav och GitHub Actions varje vecka med sju dagars cooldown. swift-nio är exakt pinnat eftersom nyare versioner inte kompilerar på Windows med Swift 6 strict concurrency. SwiftTerm är pinnat i App/project.yml och måste uppdateras där för hand. MkDocs och Material-temat kommer från Ubuntu APT och hanteras inte av Dependabot.
+
+Workflow-actions registreras i .github/workflows/actions.lock, som genereras av gh actions-lock. Redigera inte låsfilen för hand.
