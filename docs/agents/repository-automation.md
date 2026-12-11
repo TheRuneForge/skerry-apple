@@ -104,7 +104,8 @@ There is no .github/workflows/security-alert-issues.yml. Monitor Dependabot, cod
 
 ## Dependencies
 
-Dependabot (`.github/dependabot.yml`) updates Swift packages (the root package; SwiftTerm is pinned in `App/project.yml` and bumped by hand), the Ruby gems of the fastlane setup and workflow actions. MkDocs and Material are installed from Ubuntu APT by `.github/workflows/docs.yml`, so Dependabot does not update those documentation packages. It runs weekly, waits 7 days after a release (cooldown), groups minor and patch updates, labels the pull requests `dependencies` and assigns the owner. `swift-nio` is ignored on purpose: it is pinned exactly because newer releases fail to compile on Windows under Swift 6 strict concurrency. The Dependabot workflow does not enable auto-merge itself; after validation, enable auto-merge with squash for its pull requests just as for any other PR.
+Dependabot (`.github/dependabot.yml`) updates Swift packages (the root package; SwiftTerm is pinned in `App/project.yml` and bumped by hand), the Ruby gems of the fastlane setup, the pinned Zensical requirements and workflow actions. Zensical 0.1.6 runs only in the isolated `.venv-docs`; Python and the virtual-environment base remain Ubuntu APT packages. Dependabot runs weekly, waits 7 days after a release (cooldown), groups minor and patch updates, labels the pull requests `dependencies` and assigns the owner. `swift-nio` is ignored on purpose: it is pinned exactly because newer releases fail to compile on Windows under Swift 6 strict concurrency.
+
 ## Workflow pins
 
-Workflow action references use their selected release tags; resolved commit SHAs are recorded in `.github/workflows/actions.lock` and refreshed with `gh actions-lock`.
+Workflow actions use their selected release tags; resolved commit SHAs are recorded in `.github/workflows/actions.lock` and refreshed with `gh actions-lock`.
