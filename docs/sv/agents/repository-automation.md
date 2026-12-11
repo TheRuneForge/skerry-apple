@@ -104,8 +104,8 @@ Det finns inget .github/workflows/security-alert-issues.yml. Bevaka Dependabot-,
 
 ## Beroenden
 
-Dependabot (.github/dependabot.yml) uppdaterar Swift-paket (rotpaketet; SwiftTerm är låst i App/project.yml och uppdateras manuellt), Ruby-gem för fastlane, dokumentationsverktygen och workflow-actions. Det körs varje vecka, väntar sju dagar efter en release (cooldown), grupperar minor- och patchuppdateringar, märker PR:erna dependencies och tilldelar ägaren. swift-nio ignoreras avsiktligt: det är exakt versionslåst eftersom nyare versioner inte kompilerar på Windows med Swift 6 strict concurrency. Dependabot-arbetsflödet aktiverar inte auto-merge; efter validering aktiveras auto-merge med squash för dess PR:er på samma sätt som för alla andra.
+Dependabot (.github/dependabot.yml) uppdaterar Swift-paket (rotpaketet; SwiftTerm är låst i App/project.yml och uppdateras manuellt), Ruby-gem för fastlane och workflow-actions. MkDocs och Material installeras från Ubuntu APT av .github/workflows/docs.yml, så Dependabot uppdaterar inte dessa dokumentationspaket. Det körs varje vecka, väntar sju dagar efter en release (cooldown), grupperar minor- och patchuppdateringar, märker PR:erna dependencies och tilldelar ägaren. swift-nio ignoreras avsiktligt: det är exakt versionslåst eftersom nyare versioner inte kompilerar på Windows med Swift 6 strict concurrency. Dependabot-arbetsflödet aktiverar inte auto-merge; efter validering aktiveras auto-merge med squash för dess PR:er på samma sätt som för alla andra.
 
 ## Workflow-pinnar
 
-Varje action är låst till en commit-SHA med versionsnumret i en kommentar.
+Workflow-actions använder valda release-taggar; upplösta commit-SHA:er dokumenteras i .github/workflows/actions.lock och uppdateras med gh actions-lock.
