@@ -35,6 +35,7 @@ mkdocs build --clean --strict
 
 `docs/agents/` is excluded from the site.
 
+
 ## Merging
 
-Squash merges only; there is no merge queue. Keep changes in a Draft PR until implementation and local checks are complete. Mark it Ready, obtain a completed CodeRabbit review of the exact current head, resolve or assess findings, then enable squash auto-merge with required checks and approvals intact. Workflow changes require the owner review specified by CODEOWNERS. See docs/agents/repository-automation.md.
+Use squash auto-merge only; there is no merge queue. Keep each pull request in Draft while work is active. Complete local validation, code review and security review before marking it Ready. Require a completed CodeRabbit review of the exact current head; SKIPPED and rate-limited results are not reviews. Resolve or assess all findings, verify required checks and approvals, then enable SHA-bound squash auto-merge with `--match-head-commit`. Do not push after enabling auto-merge; if a new commit is needed, disable it, return the PR to Draft and repeat the review gate. Never manually merge or weaken protections. See `docs/agents/repository-automation.md`.

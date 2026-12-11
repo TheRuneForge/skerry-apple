@@ -2,6 +2,7 @@
 
 Den engelska sidan docs/development.md är förlagan.
 
+
 ## Merge
 
-Endast squash-merge; ingen merge-kö används. Låt ändringar ligga i en Draft-PR tills implementationen och de lokala kontrollerna är klara. Markera den Ready, invänta en genomförd CodeRabbit-granskning av exakt aktuell head, åtgärda eller bedöm fynden och aktivera därefter auto-merge med squash med obligatoriska kontroller och godkännanden intakta. Workflow-ändringar kräver ägargranskningen som anges i CODEOWNERS. Se docs/sv/agents/repository-automation.md.
+Använd endast squash med GitHubs auto-merge; ingen merge-kö används. Låt PR:en vara Draft medan arbetet pågår. Slutför lokal validering, kodgranskning och säkerhetsgranskning innan den markeras Ready. Kräv en genomförd CodeRabbit-granskning av exakt aktuell head; SKIPPED och kvotbegränsning är inte granskningar. Bedöm alla fynd, kontrollera obligatoriska kontroller och godkännanden och aktivera därefter SHA-bunden squash auto-merge med `--match-head-commit`. Pusha inte efter aktivering; vid behov av en ny commit ska auto-merge stängas av, PR:en återföras till Draft och granskningsflödet upprepas. Gör aldrig en manuell merge eller försvaga skydden. Se `docs/sv/agents/repository-automation.md`.
