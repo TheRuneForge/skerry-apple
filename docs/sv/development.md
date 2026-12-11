@@ -1,6 +1,7 @@
 # Utveckling
 
-Den engelska sidan docs/development.md är förlagan.
+Den engelska sidan `docs/development.md` är förlagan; den här kopian täcker det som ändrats i pull request-rutinen.
+
 
 
 ## Merge
