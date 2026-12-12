@@ -9,6 +9,9 @@ nav:
   - Architecture: architecture.md
   - Development: development.md
   - Security migration: security-migration.md
+extra:
+  platform: Apple platforms
+  tagline: An SSH and host-management app for macOS, iOS and tvOS, written in Swift.
 extra_css:
   - stylesheets/extra.css
 theme:

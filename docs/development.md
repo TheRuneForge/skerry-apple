@@ -30,7 +30,7 @@ Dependabot updates the root `Package.swift`, the fastlane gems and the workflow 
 
 ```sh
 sudo apt-get -o Acquire::Retries=3 install --allow-downgrades --yes --no-install-recommends 'python3=3.14.*' 'python3-venv=3.14.*'
-python3 -m venv .venv-docs
+/usr/bin/python3 -m venv .venv-docs
 .venv-docs/bin/python -m pip install -r requirements-docs.txt
 .venv-docs/bin/zensical build --clean --strict
 ```
@@ -40,4 +40,4 @@ python3 -m venv .venv-docs
 
 ## Merging
 
-Use squash auto-merge only; there is no merge queue. Keep each pull request in Draft while work is active. Complete local validation, code review and security review before marking it Ready. Require a completed CodeRabbit review of the exact current head; SKIPPED and rate-limited results are not reviews. Resolve or assess all findings, verify required checks and approvals, then enable SHA-bound squash auto-merge with `--match-head-commit`. Do not push after enabling auto-merge; if a new commit is needed, disable it, return the PR to Draft and repeat the review gate. Never manually merge or weaken protections. See `docs/agents/repository-automation.md`.
+Use squash auto-merge only; there is no merge queue. Keep each pull request in Draft while work is active. Complete local validation, code review and security review before marking it Ready. Require a completed CodeRabbit review of the exact current head; SKIPPED and rate-limited results are not reviews. Resolve or assess all findings, obtain the owner's explicit approval of this specific PR, verify required checks and human approvals, then enable SHA-bound squash auto-merge with `--match-head-commit`. Do not push after enabling auto-merge; if a new commit is needed, disable it, return the PR to Draft and repeat the review gate. Never manually merge or weaken protections. See `docs/agents/repository-automation.md`.
