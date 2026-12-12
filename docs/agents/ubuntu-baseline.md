@@ -5,6 +5,7 @@ This page is for coding agents and maintainers. Read it before you change a runn
 ## The rule
 
 - Every job on Linux runs on `ubuntu-latest`, which is Ubuntu 26.04 LTS (Resolute Raccoon, released April 2026). Do not write a fixed label such as `ubuntu-26.04`.
+- Zensical is the one documented exception to APT-only: its exact dependency set is pinned in `requirements-docs.txt` and installed from PyPI into the ignored repository-local `.venv-docs/`. It is used only for documentation and is separate from application dependencies. Python and venv still come from Ubuntu APT with major.minor pins.
 - A package a workflow installs comes from the Ubuntu archive and is pinned to its major.minor version. The pin is written in the `apt-get install` command of the workflow as `package=MAJOR.MINOR.*` (for example `python3.14=3.14.*`) and listed in the table below. The part after the minor version (patch level and Ubuntu revision) moves with the archive, so the security and bug-fix revisions that Ubuntu publishes for the release are taken on the next run. Nothing else installs, checks or updates these packages: no script, no test, no bot.
 - Only the named packages are held to their major.minor version. What they depend on is resolved by apt from the archive as it is when the job runs, including the archive's security updates. `--allow-downgrades` is in the command because the runner image can already hold another version of a pinned package, and the pin has to win.
 - `-o Acquire::Retries=3` makes apt retry a download that fails. Without it a single dropped connection to the archive fails the job (it did, on `security.ubuntu.com`).
@@ -28,13 +29,13 @@ Versions were read from the Ubuntu archive indexes (`dists/resolute`, `dists/res
 
 | Package | Pinned | Version in the 26.04 release | Component | Newest in updates | Installed by |
 |---|---|---|---|---|---|
-| `python3` | `3.14.*` | `3.14.3-0ubuntu2` | main | none | `pages.yml` |
-| `python3.14` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
-| `python3.14-minimal` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
-| `libpython3.14-minimal` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
-| `libpython3.14-stdlib` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `pages.yml` |
-| `python3-venv` | `3.14.*` | `3.14.3-0ubuntu2` | universe | none | `pages.yml` |
-| `python3.14-venv` | `3.14.*` | `3.14.4-1` | universe | `3.14.4-1ubuntu0.2` | `pages.yml` |
+| `python3` | `3.14.*` | `3.14.3-0ubuntu2` | main | none | `docs.yml` |
+| `python3.14` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `docs.yml` |
+| `python3.14-minimal` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `docs.yml` |
+| `libpython3.14-minimal` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `docs.yml` |
+| `libpython3.14-stdlib` | `3.14.*` | `3.14.4-1` | main | `3.14.4-1ubuntu0.2` | `docs.yml` |
+| `python3-venv` | `3.14.*` | `3.14.3-0ubuntu2` | universe | none | `docs.yml` |
+| `python3.14-venv` | `3.14.*` | `3.14.4-1` | universe | `3.14.4-1ubuntu0.2` | `docs.yml` |
 
 The part of a version after the minor number is what a pin leaves free: the patch level and the Ubuntu revision, the part after the last hyphen. Updates in `-updates` and `-security` change that revision: for these packages in 24.04, over two and a half years, only the revision changed (`python3.12` 3.12.3-1 to 3.12.3-1ubuntu0.17, `rustc` 1.75.0 revision 7 to 7.4), and in 26.04 so far `python3.14` went from 3.14.4-1 to 3.14.4-1ubuntu0.2. The part before the hyphen is the upstream version, and for these packages it has not changed. That is what has been observed, not a promise: other packages do get new upstream versions in updates (OpenJDK 21.0.3 to 21.0.13.1 in 24.04, `golang-1.26-go` 1.26.0 to 1.26.8 in 26.04).
 
@@ -72,4 +73,4 @@ So within a release the upstream version of these packages does not change. What
 - **A new release.** When GitHub moves `ubuntu-latest` to the next LTS, a pinned major.minor may not exist there and `apt-get install` fails. That failure is the signal. Look up the versions in the new release the same way, change the pins and this page.
 - Nothing checks the pins automatically. Because patch levels float, two packages of one family can briefly sit at different patch levels in `resolute-updates`; then `apt-get install` can fail without any change to the pins. Run the job again. If it keeps failing with the same patch levels, pin the lagging package family to one explicit full version from `apt-cache policy` (for example `python3.14=3.14.4-1ubuntu0.2`) until the archive has converged, then put the `MAJOR.MINOR.*` pin back.
 
-Not covered by the pins, because they do not come from the Ubuntu archive: the macOS job uses the runner's own Xcode and Swift; the documentation build installs its Python tools from `requirements-docs.txt` into a virtual environment (Zensical is not an Ubuntu package); and the Semgrep job runs the Semgrep container image, because Semgrep is not an Ubuntu package either.
+Not covered by the pins, because they do not come from the Ubuntu archive: the macOS job uses the runner's own Xcode and Swift; the documentation build uses Zensical from PyPI in the isolated `.venv-docs/` environment (the documented exception); and the Semgrep job runs the Semgrep container image, because Semgrep is not an Ubuntu package either.
