@@ -104,7 +104,7 @@ Det finns inget .github/workflows/security-alert-issues.yml. Bevaka Dependabot-,
 
 ## Beroenden
 
-Dependabot (.github/dependabot.yml) uppdaterar Swift-paket (rotpaketet; SwiftTerm är låst i App/project.yml och uppdateras manuellt), Ruby-gem för fastlane och workflow-actions. MkDocs och Material installeras från Ubuntu APT av .github/workflows/docs.yml, så Dependabot uppdaterar inte dessa dokumentationspaket. Det körs varje vecka, väntar sju dagar efter en release (cooldown), grupperar minor- och patchuppdateringar, märker PR:erna dependencies och tilldelar ägaren. swift-nio ignoreras avsiktligt: det är exakt versionslåst eftersom nyare versioner inte kompilerar på Windows med Swift 6 strict concurrency. Dependabot-arbetsflödet aktiverar inte auto-merge; efter validering aktiveras auto-merge med squash för dess PR:er på samma sätt som för alla andra.
+Dependabot (.github/dependabot.yml) uppdaterar Swift-paket (rotpaketet; SwiftTerm är låst i App/project.yml och uppdateras manuellt), Ruby-gem för fastlane, de versionslåsta Zensical-kraven och workflow-actions. Zensical 0.1.6 körs endast i den isolerade .venv-docs-miljön; Python och basen för den virtuella miljön kommer fortfarande från Ubuntu APT. Dependabot körs varje vecka, väntar sju dagar efter en release (cooldown), grupperar minor- och patchuppdateringar, märker PR:erna dependencies och tilldelar ägaren. swift-nio ignoreras avsiktligt: det är exakt versionslåst eftersom nyare versioner inte kompilerar på Windows med Swift 6 strict concurrency.
 
 ## Workflow-pinnar
 
