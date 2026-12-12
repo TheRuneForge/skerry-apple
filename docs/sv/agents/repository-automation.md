@@ -1,23 +1,111 @@
-# Automation i repot
+# Automatisering i repot
 
-Vad repot gör själv, och vad det behöver från ägaren. Läs detta innan du ändrar en etikett, en tilldelningsregel, larmärendena, mergeprocessen eller ett beroendeverktyg. Engelska sidan `docs/agents/repository-automation.md` är förlagan.
+Vad repot gör automatiskt och vad det behöver från ägaren. Läs detta innan du ändrar etiketter, regler för ansvariga, säkerhetsärenden, mergeprocessen eller ett beroendeverktyg.
 
-## Rutinen för pull requests
+## Pull request-livscykel och mergepolicy
 
-Det här är hela kedjan för en ändring. Agenten kör den från start till slut; ägaren avgör bara frågor om workflows och policy (steg 7).
+### Grenar och skydd
 
-1. **Draft.** Öppna pull requesten som draft. Kör de tester och linters som går att köra, sedan en kodgranskning och en säkerhetsgranskning av grenen. Åtgärda fynden medan den fortfarande är draft; fixar på en draft räknas inte mot de två fixrundorna i steg 4, som börjar när pull requesten är redo för granskning.
-2. **Ready och auto-merge, tillsammans.** När granskningarna har körts, alla checkar som körs på draften är gröna (bygget och testerna i `ci.yml` och skanningen i `security.yml` körs bara i merge-kön, så kör det som går lokalt först; ett fel i kön hanteras enligt steg 4), inga fynd återstår och ändringen är den som beställdes: markera pull requesten "Ready for review" och slå på auto-merge (squash) i samma steg. Om något av detta inte stämmer förblir den draft.
-3. **Följ den.** De automatiska granskningarna och kodskanningen körs nu. Läs varje granskningskommentar, fynd och checklogg tills de är klara. En automatisk granskning kan bli klar efter att auto-merge slagits på: kommer ett fynd på nuvarande head innan kön har mergat, stäng av auto-merge (`gh pr merge <n> --disable-auto`) medan du fixar det, och slå på det igen med fixen, efter att de lokala kontrollerna och kod- och säkerhetsgranskningen har körts på fix-committen. Ligger pull requesten redan i merge-kön tar inte avstängd auto-merge bort den: ta bort den ur kön också ("Remove from queue" på pull requesten); kan du inte göra det själv, säg till ägaren direkt. Om rulesetet också ska kräva en granskning före merge är ägarens beslut.
-4. **Fixrundor, högst två.** Ett fynd, en granskningskommentar, en mergekonflikt (merga basen in i grenen, skriv aldrig om historiken) eller en misslyckad check, även ett fel i merge-gruppens checkar i kön, åtgärdas i samma pull request, som en commit per runda med fixarna för allt som är öppet vid tillfället. Kör samma kontroller lokalt först. Inget annat pushas till en pull request som är redo: ingen ny omfattning, ingen orelaterad uppstädning, ingen commit från en bot. Det blir en ny pull request.
-5. **Tredje rundan: skriv om.** Är den fortfarande inte grön och fri från fynd efter den andra fixrundan, pusha inte en tredje. Läs alla granskningar, fynd, konflikter, misslyckade checkar och loggar. Skriv om hela ändringen från grunden på en ny gren med en ny draft-pull request, med det de två försöken och loggarna visade. Därefter i den här ordningen: stäng av auto-merge på den gamla pull requesten och ta bort den ur kön om den ligger där; kontrollera att den inte har mergats; flytta alla pull requests som är staplade på dess gren till den nya grenen; stäng den gamla pull requesten; ta bort dess gren; kontrollera en gång till att den inte mergades. Har den mergats någon gång: flytta de staplade pull requesterna till `main` och merga `main` in i dem, stanna och stäng den nya draften. Förbrukar den omskrivna pull requesten också sina två fixrundor: skriv inte om igen, stanna och rapportera till ägaren.
-6. **Ersatta pull requests.** När en ny pull request ersätter en annan, stäng den gamla själv och säg vilken som ersatte den.
-7. **Vad som är ägarens.** En ändring av `.github/workflows/`, `.github/scripts/` eller `.github/CODEOWNERS` behöver ägarens granskning och godkännande (se CODEOWNERS), och likaså ett policybeslut som en ändring av rulesetet. Agenten förbereder dessa men avgör dem inte, och väntar inte på ägaren för något annat. En pull request som behöver ägarens granskning markeras redo med auto-merge på som alla andra; medan den väntar på granskningen pushas inget till den, och väntan är inget fel och ingen fixrunda.
+- `dev` är integrationsgrenen. Feature- och underhålls-PR:er riktas mot `dev`.
+- main blir den skyddade integrations- och releasegrenen när dev har tagits bort. Den pågående synkroniseringen från dev till main styrs av ägaren.
+- Pusha aldrig direkt till en skyddad gren. Det aktiva main-rulesetet gäller standardgrenen; API:t för tillämpliga regler returnerar inga regler för dev. Klassisk branch protection har inte verifierats. Kontrollera alltid reglerna för målgrenen.
+- Rulesets tillåter endast squash, kräver linjär historik och skyddar grenarna mot borttagning och icke-fast-forward-uppdateringar. `main` kräver CodeQL och eventuella projektspecifika byggkontroller. CodeRabbit hanteras som ett separat krav på genomförd granskning, inte som en obligatorisk GitHub-statuskontroll: SKIPPED och Review rate limited kan passera utan att någon granskning har genomförts.
+- Main-rulesetet kräver ett godkännande från utsedd granskargrupp för filer som matchar *.yml, *.yaml och *.md. Repot saknar CODEOWNERS-fil och tillämpar därför inga ytterligare sökvägsbaserade ägarkrav för alla workflow- och skriptfiler.
+- Alla fem repos tillåter auto-merge och squash, inaktiverar merge- och rebase-commits och tar automatiskt bort mergade head-grenar. Auto-merge måste ändå aktiveras separat för varje PR.
+- Ingen merge-kö används. Lägg inte till en kö eller `merge_group`-triggers utan uttrycklig begäran från ägaren.
 
-## Merge
+### Standardflöde
 
-- Auto-merge slås på med `gh pr merge --auto --squash`, i samma steg som "Ready for review" och bara när innehållet är slutgiltigt (se rutinen ovan). Kön uppdaterar grenen mot `main`, kör checkarna på merge-gruppen och mergar när allt är grönt.
-- En pull request som ändrar `.github/workflows/`, skripten de kör i `.github/scripts/` eller `.github/CODEOWNERS` behöver en granskning av ägaren som anges i `.github/CODEOWNERS`. Inget annat omfattas, så andra ändringar behöver ingen kodägargranskning.
-- Rulesetet finns i repots inställningar, inte i en fil. Ett workflow som styr en merge måste också triggas på `merge_group`, annars ser kön aldrig dess resultat.
+1. Öppna en Draft-PR och låt den vara Draft medan arbetet pågår.
+2. Slutför lokala tester, lintning, kodgranskning och säkerhetsgranskning. Samla fixar och pushar; använd inte CI för iterativ felsökning.
+3. När ändringen är färdig, markera PR:en Ready for review. Det kan starta automatisk CodeRabbit-granskning endast där repot är berättigat; publika repos med färre än 10 stjärnor får ingen automatisk granskning. Aktivera inte auto-merge ännu.
+4. Verifiera att CodeRabbit har granskat aktuell PR-commit. En genomförd granskning räknas oavsett om den startades med kryssrutan Trigger review eller kommentaren @coderabbitai review; starta inte en ny granskning om en giltig granskning av aktuell head redan finns. SKIPPED, Review rate limited eller en grön status utan en faktisk granskning räcker inte. I dessa publika repos med färre än 10 stjärnor startas granskningen manuellt, antingen genom kryssrutan Trigger review i CodeRabbits statuskommentar eller genom kommentaren @coderabbitai review. Kommentaren granskar commits som pushats sedan föregående granskning. Om CodeRabbit säger att senaste committen redan granskats och en fullständig ny granskning behövs, använd @coderabbitai full review. Kontrollera att granskningskvittots commit-SHA motsvarar aktuell PR-head. Vid kvotbegränsning: kontrollera med @coderabbitai rate limit, vänta tills kapacitet fyllts på och använd sedan en av metoderna en gång. Undvik upprepade begäranden och onödiga pushar. Varje ny commit efter granskning kräver en ny granskning före merge.
+5. Bedöm granskningsfynden och åtgärda eller motivera dem. Hämta SHA-värdet från den senaste CodeRabbit-granskningen och kontrollera att det motsvarar aktuell PR-head. Kontrollera att ägaren uttryckligen har godkänt just denna PR, att alla obligatoriska mänskliga godkännanden finns och att samtliga obligatoriska statuskontroller är gröna. Aktivera först därefter auto-merge med squash och --match-head-commit "$REVIEWED_HEAD_SHA".
+6. När den granskade headen, ägarens godkännande, samtliga obligatoriska mänskliga godkännanden och statuskontroller är uppfyllda kan GitHub squash-merga PR:en omedelbart. Frys head fram till merge. Kringgå, försvaga eller ta aldrig bort skydd i tysthet. Om en ny commit tillkommer före merge ska auto-merge stängas av och granskningsflödet göras om.
+7. Om ett nytt fynd kommer eller någon pushar en ny commit före merge: stäng av auto-merge omedelbart, återför PR:en till Draft, åtgärda alla fynd i en sammanhängande ändring, validera lokalt, markera den Ready igen och invänta en ny CodeRabbit-granskning av den nya committen innan auto-merge aktiveras. Pusha inte nytt arbete till en Ready-PR utan att begära en ny granskning.
+8. En PR får högst två fixrundor. Om den fortfarande är felaktig efter den andra ska iterativa pushar stoppas; gör en fullständig ny analys och ompröva eller gör om lösningen på en ny gren.
+9. Efter lyckad squash-merge tar GitHub automatiskt bort head-grenen. Om ett fel upptäcks senare, öppna en ny korrigerande PR; skriv inte om delad historik och behandla inte merge till `main` som oåterkallelig.
 
-För etiketter, tilldelning, larmärenden, beroenden och pinning av actions gäller den engelska sidan `docs/agents/repository-automation.md` tills de avsnitten har översatts.
+### Knyt auto-merge till den granskade committen
+
+Hämta commit-SHA från CodeRabbits senaste inskickade granskning och jämför den med aktuell PR-head innan auto-merge aktiveras. Använd samma SHA med GitHub CLI-flaggan --match-head-commit:
+
+~~~sh
+set -euo pipefail
+PR=123
+REVIEWED_HEAD_SHA="$(gh pr view "$PR" --json reviews --jq '[.reviews[] | select(.author.login == "coderabbitai")][-1].commit.oid')"
+CURRENT_HEAD_SHA="$(gh pr view "$PR" --json headRefOid --jq '.headRefOid')"
+test -n "$REVIEWED_HEAD_SHA"
+test "$REVIEWED_HEAD_SHA" = "$CURRENT_HEAD_SHA"
+gh pr merge "$PR" --auto --squash --match-head-commit "$REVIEWED_HEAD_SHA"
+~~~
+
+Detta hindrar auto-merge från att aktiveras för en annan head än den som granskades. Det aktiva rulesetet för dev kräver varken godkännandegranskning eller statuskontroller för dokumentationsändringar. CODEOWNERS-regeln omfattar endast .github/workflows/, .github/scripts/ och CODEOWNERS. GitHub kan därför inte blockera en ny dokumentations-commit i väntan på CodeRabbit-granskning. Stäng av auto-merge innan någon ny commit pushas; om en annan användare med skrivrättighet kan pusha medan det är aktivt, låt auto-merge vara avstängt.
+
+### CodeRabbit och granskningskvoter
+
+CodeRabbit är ett krav i PR-processen på att granskningen faktiskt ska vara genomförd, inte en obligatorisk GitHub-statuskontroll. SKIPPED eller en godkänd Review rate limited-kontroll kan förekomma utan att någon granskning har genomförts. Räkna aldrig något av detta som bevis på granskning.
+
+Den inkluderade granskningskvoten gäller per utvecklaridentitet och fylls på över ett rullande tidsfönster, inte genom en full återställning varje hel timme. Den faktiska påfyllningstakten anpassas och kan vara lägre än planens angivna maxnivå. Använd granskningskvittot eller @coderabbitai rate limit för att se aktuell kapacitet. Om kvoten är slut, vänta; aktivera inte auto-merge under väntetiden. Bind aktiveringen till granskad commit med --match-head-commit och pusha inte efter att auto-merge aktiverats.
+
+Om granskningar ska stoppas tills inkluderad kapacitet fyllts på, aktivera inte **Pay as you go file reviews**. Om valet **After included review limits** finns, ställ det på **Off**. Välj inte **Automatic** eller **On demand** om ägaren inte uttryckligen har godkänt betalda granskningar över kvoten.
+
+### CodeRabbit Configuration V3
+
+Kopiera inte en V2-YAML-konfiguration och lägg bara till `version: 3`. V3 ändrar konfigurationsstrukturen och de kanoniska fältnamnen; okända eller utfasade nycklar översätts inte automatiskt. V3:s egna pre-merge-kontroller och sökvägsinstruktioner hanteras som Markdown-filer under `.coderabbit/`, medan repot aktiverar konfigurationen via sin primära `.coderabbit.yaml` eller `.coderabbit.config.ts`. Migrera enligt CodeRabbits aktuella V3-guide och validera den effektiva konfigurationen innan den används. Skapa inte en repo-konfigurationsfil enbart för att styra granskningskvoten: kvotfortsättning är en organisationsinställning för fakturering, inte ett V3-alternativ i repo-YAML.
+
+Dessa publika repos har färre än 10 stjärnor och får därför ingen automatisk CodeRabbit-granskning. Starta en manuell granskning med antingen kryssrutan Trigger review i statuskommentaren eller kommentaren @coderabbitai review. Kommentaren granskar endast commits som pushats efter föregående granskning; använd @coderabbitai full review för att granska hela ändringsmängden. Utgå inte från att Ready-status startar granskningen. Bind auto-merge till den granskade SHA:n med --match-head-commit och pusha inte efter aktivering. Om automatisk granskning blir tillgänglig senare, undvik inkrementella granskningar vid varje push så att ett färdigt PR-arbete inte förbrukar onödiga granskningshändelser. Kontrollera effektiv konfiguration med @coderabbitai configuration.
+
+Den inkluderade kvoten gäller per utvecklare och fylls på rullande. Adaptiva fair-use-gränser kan sänka påfyllningen per timme; granskningskvittot och `@coderabbitai rate limit` visar aktuell takt och återstående granskningar. Se CodeRabbits dokumentation om [granskningskvoter](https://docs.coderabbit.ai/management/rate-limits.md) och [användningsbaserade granskningar](https://docs.coderabbit.ai/management/usage-based-addon.md) för detaljer om fortsättning och fakturering.
+
+Status- och förloppsmeddelanden är endast information. De gör inte en överhoppad eller kvotbegränsad granskning till en genomförd granskning. Verifiera alltid själva granskningen innan auto-merge aktiveras.
+
+### Processdiagram
+
+~~~mermaid
+flowchart TD
+    A[Featuregren] --> B[Draft-PR mot dev]
+    B --> C[Lokala tester samt kod- och säkerhetsgranskning]
+    C --> D{Är fynden åtgärdade?}
+    D -- Nej --> C
+    D -- Ja --> E[Markera Ready for review]
+    E --> F{Är CodeRabbit-granskningen klar?}
+    F -- Nej --> G{Är kvoten slut?}
+    G -- Ja --> H[Kontrollera kvot och invänta påfyllning]
+    H --> I[Starta en granskning när kapacitet finns]
+    I --> F
+    G -- Nej --> J[Undersök saknad eller överhoppad granskning]
+    J --> F
+    F -- Ja --> K[Kräver fynden en ny commit?]
+    K -- Ja --> X[Återgå till Draft; åtgärda och validera lokalt]
+    X --> D
+    K -- Nej --> L[Aktivera auto-merge med squash]
+    L --> M[Är återstående kontroller och godkännanden klara?]
+    M -- Nej --> N[Vänta; behåll skydden]
+    N --> M
+    M -- Ja --> O[GitHub squash-mergar PR:en]
+    O --> P[GitHub tar bort den mergade grenen]
+    P --> Q[Upptäcks ett fel senare?]
+    Q -- Ja --> R[Öppna en ny korrigerande PR]
+    Q -- Nej --> S[Fortsätt utvecklingen]
+~~~
+
+## Etiketter
+
+Det finns inget .github/workflows/labeler.yml eller .github/labeler.yml i repot. Underhållarna lägger till och tar bort etiketter på issues och pull requests manuellt i GitHub; inga sökvägs- eller titelbaserade etiketter synkroniseras automatiskt.
+
+## Ansvariga
+
+Det finns inget .github/workflows/assign.yml. Underhållarna tilldelar ansvariga till issues och pull requests manuellt vid behov; inget workflow gör det automatiskt. Låt en befintlig ansvarig vara kvar om inte en underhållare avsiktligt ändrar tilldelningen.
+
+## Säkerhetslarm
+
+Det finns inget .github/workflows/security-alert-issues.yml. Bevaka Dependabot-, code-scanning- och secret-scanning-larm i repots flik Security och via GitHubs aviseringar. Larmen skapar, tilldelar, öppnar eller stänger inte issues automatiskt.
+
+## Beroenden
+
+Dependabot (.github/dependabot.yml) uppdaterar Swift-paket (rotpaketet; SwiftTerm är låst i App/project.yml och uppdateras manuellt), Ruby-gem för fastlane, de versionslåsta Zensical-kraven och workflow-actions. Zensical 0.1.6 körs endast i den isolerade .venv-docs-miljön; Python och basen för den virtuella miljön kommer fortfarande från Ubuntu APT. Dependabot körs varje vecka, väntar sju dagar efter en release (cooldown), grupperar minor- och patchuppdateringar, märker PR:erna dependencies och tilldelar ägaren. swift-nio ignoreras avsiktligt: det är exakt versionslåst eftersom nyare versioner inte kompilerar på Windows med Swift 6 strict concurrency.
+
+## Workflow-pinnar
+
+Workflow-actions använder valda release-taggar; upplösta commit-SHA:er dokumenteras i .github/workflows/actions.lock och uppdateras med gh actions-lock.
