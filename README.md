@@ -54,3 +54,9 @@ Set your own bundle identifier and signing team in `App/project.yml` before runn
 - [Architecture](docs/architecture.md): how `SSHCore` is organised
 - [Development](docs/development.md): checks, CI, the documentation site and automation
 - [Security hardening migration](docs/security-migration.md): source-breaking changes for library consumers
+
+## Sponsors & free services
+
+This project benefits from free open-source infrastructure, security tooling and review services, including [GitHub](https://github.com/), [CodeRabbit](https://www.coderabbit.ai/) and [Socket Security](https://socket.dev/). [Semgrep](https://semgrep.dev/) previously provided free static-analysis access and is acknowledged for that support; it is no longer part of the current CI setup. [ChatGPT and Codex](https://openai.com/) are used for AI-assisted development and review, without claiming sponsorship or free credits.
+
+See [SPONSORS.md](SPONSORS.md) for details and free-tier limits.
