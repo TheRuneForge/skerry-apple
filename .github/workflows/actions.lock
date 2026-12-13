@@ -9,6 +9,8 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'actions/deploy-pages@v5.0.1'
         - 'actions/upload-pages-artifact@v5.0.0'
+    '.github/workflows/no-suppressions.yml':
+        - 'actions/checkout@v4.4.0'
     '.github/workflows/release-please.yml':
         - 'googleapis/release-please-action@v5.0.0'
 dependencies:
