@@ -79,11 +79,11 @@ flowchart TD
     F -- Yes --> K{Do findings require a new commit?}
     K -- Yes --> X[Return to Draft; fix and validate locally]
     X --> D
-    K -- No --> L[Enable auto-merge with squash]
-    L --> M{Remaining required checks and approvals satisfied?}
-    M -- No --> N[Wait; keep protections in force]
-    N --> M
-    M -- Yes --> O[GitHub squash-merges PR]
+    K -- No --> L{Owner approval, required human approvals and checks all present?}
+    L -- No --> M[Wait; keep auto-merge disabled]
+    M --> L
+    L -- Yes --> N[Enable auto-merge with squash]
+    N --> O[GitHub squash-merges PR]
     O --> P[GitHub deletes merged branch]
     P --> Q{Defect found later?}
     Q -- Yes --> R[Open a new corrective PR]
