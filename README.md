@@ -8,7 +8,7 @@ An SSH and host-management app for macOS, iOS and tvOS, written in Swift. The SS
 | Command-line client | `Sources/skerry-cli` | A small client that exercises the core against a real server |
 | Apple app | `App/` | SwiftUI app for iOS and macOS, with a separate tvOS app in `App/TVApp`, built in Xcode with SwiftTerm as the terminal |
 | Tests | `Tests/` | `SSHCoreTests` (XCTest), a CLI password-prompt test and prototype tests |
-| Documentation | `docs/` | The documentation site; `docs/agents/` holds notes for coding agents and is not published |
+| Documentation | `docs/` | The documentation site |
 
 The Linux, Windows and Android apps live in their own repositories and share no code with this package.
 
