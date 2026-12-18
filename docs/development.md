@@ -14,7 +14,7 @@ python3 Tests/cli_password_prompt_test.py
 
 | Workflow | Runs | What it does |
 | --- | --- | --- |
-| CI (`ci.yml`) | pull requests targeting `dev` and `main` | Builds and tests the Swift packages and CLI. |
+| CI (`ci.yml`) | non-draft pull requests targeting `dev` and `main` | Builds and tests the Swift packages and CLI. |
 | Docs (`docs.yml`) | documentation changes in pull requests to `main` and pushes to `main`; manual dispatch | Builds the Zensical site and publishes it to GitHub Pages from `main`. |
 | CodeQL | default setup | Code scanning for Swift, Python, JavaScript, Ruby and Actions. For Swift, autobuild builds the root package, so `SSHCore` and `skerry-cli` are analysed; `App/` and `Tests/` are not (an Xcode build under CodeQL's tracer took over 50 minutes per platform). The Swift job takes about 20 minutes either way, because CodeQL traces the whole build and extracts every dependency that is compiled |
 
