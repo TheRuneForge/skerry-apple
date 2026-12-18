@@ -24,6 +24,13 @@
 
 - Keep this file focused on repository facts, conventions, architecture and documentation/tooling requirements. Agent behavior and task execution rules belong in `AGENTS.md`.
 
-## Ubuntu toolchain reference
+## Ubuntu toolchain
 
-- Read `docs/agents/ubuntu-baseline.md` before changing runner labels, toolchain installation, Ubuntu package pins, or documentation-tool installation.
+Linux documentation jobs use ubuntu-latest (Ubuntu 26.04 LTS); keep the floating runner label. The macOS build uses the runner's Xcode and Swift toolchain. Python and virtual-environment packages for the documentation build come from Ubuntu APT and are pinned to major.minor; patch levels and Ubuntu revisions float to matching archive updates. Dependabot has no APT ecosystem.
+
+| Package | Pin | Workflow |
+|---|---|---|
+| python3 | 3.14.* | docs.yml |
+| python3-venv | 3.14.* | docs.yml |
+
+Zensical is the sole PyPI exception: install its complete pinned dependency set from requirements-docs.txt into the ignored .venv-docs/. Do not introduce separate Python managers, downloaded toolchains or other package sources.
