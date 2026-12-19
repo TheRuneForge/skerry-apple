@@ -6,6 +6,7 @@ version: 2
 updates:
 
   - package-ecosystem: github-actions
+    target-branch: dev
     assignees:
       - DataRunesmith
       - CampfireQueen
@@ -29,6 +30,7 @@ updates:
           - patch
 
   - package-ecosystem: swift
+    target-branch: dev
     assignees:
       - DataRunesmith
       - CampfireQueen
@@ -56,6 +58,7 @@ updates:
       - dependency-name: "github.com/apple/swift-nio"
 
   - package-ecosystem: bundler
+    target-branch: dev
     assignees:
       - DataRunesmith
       - CampfireQueen
@@ -79,6 +82,7 @@ updates:
           - patch
 
   - package-ecosystem: pip
+    target-branch: dev
     assignees:
       - DataRunesmith
       - CampfireQueen
