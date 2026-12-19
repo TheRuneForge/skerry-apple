@@ -6,6 +6,9 @@ version: 2
 updates:
 
   - package-ecosystem: github-actions
+    assignees:
+      - DataRunesmith
+      - CampfireQueen
     directory: "/"
     schedule:
       interval: weekly
@@ -15,8 +18,6 @@ updates:
       default-days: 7
     labels:
       - dependencies
-    assignees:
-      - DataRunesmith
     commit-message:
       prefix: chore
       include: scope
@@ -28,6 +29,9 @@ updates:
           - patch
 
   - package-ecosystem: swift
+    assignees:
+      - DataRunesmith
+      - CampfireQueen
     directory: "/"
     schedule:
       interval: weekly
@@ -37,8 +41,6 @@ updates:
       default-days: 7
     labels:
       - dependencies
-    assignees:
-      - DataRunesmith
     commit-message:
       prefix: chore
       include: scope
@@ -54,6 +56,9 @@ updates:
       - dependency-name: "github.com/apple/swift-nio"
 
   - package-ecosystem: bundler
+    assignees:
+      - DataRunesmith
+      - CampfireQueen
     directory: "/App"
     schedule:
       interval: weekly
@@ -63,8 +68,6 @@ updates:
       default-days: 7
     labels:
       - dependencies
-    assignees:
-      - DataRunesmith
     commit-message:
       prefix: chore
       include: scope
@@ -76,6 +79,9 @@ updates:
           - patch
 
   - package-ecosystem: pip
+    assignees:
+      - DataRunesmith
+      - CampfireQueen
     directory: "/"
     schedule:
       interval: weekly
@@ -85,8 +91,6 @@ updates:
       default-days: 7
     labels:
       - dependencies
-    assignees:
-      - DataRunesmith
     commit-message:
       prefix: chore
       include: scope
