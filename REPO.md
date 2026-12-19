@@ -1,36 +1,54 @@
-# Repository conventions
+# REPO.md
 
-## Documentation language
+Fakta, struktur och lokala kommandon för repositoryt. Agentregler finns i `AGENTS.md`.
 
-- Write and maintain documentation in English and Swedish.
-- Keep the Swedish version under `/sv`, mirroring the English documentation structure where practical.
-- Keep both language versions aligned when documentation changes; do not leave one language stale.
+## Om repositoryt
 
-## Documentation tooling
+Skerry for Apple platforms är ett SSH- och värdhanteringsprojekt för Apples plattformar. Den rena Swift-kärnan och CLI-verktyget kan byggas på Linux och Apple-plattformar; den grafiska appen byggs med Xcode.
 
-- Use Zensical to build and serve the repository documentation.
-- Keep Zensical and its complete dependency set pinned in `requirements-docs.txt`.
-- Install the pinned documentation toolchain into the ignored repository-local `.venv-docs/`; do not install it into the system Python environment or mix it with application dependencies.
-- Python and the virtual-environment support must come from the repository's supported Ubuntu environment. Do not introduce a separate Python toolchain manager or an unpinned documentation dependency.
-- Keep documentation build configuration and navigation in the repository. Validate both language versions with the same documentation build.
+- Språk: Swift.
+- Paket: Swift Package Manager; `Package.resolved` är incheckad.
+- Standardbranch: `main`.
+- Xcode-projektdefinition: `App/project.yml`.
 
-## Package installation policy
+## Struktur
 
-- Zensical 0.1.6 is the sole PyPI exception to the APT-only package requirement. Install it and its complete pinned dependency set only in `.venv-docs/`, using `requirements-docs.txt`.
-- Python and virtual-environment support must come from Ubuntu APT. Do not generalize the Zensical exception to any other package or tool.
-- Do not bypass dependency, license or security-policy findings; report them and wait for an owner decision when an exception is needed.
+| Sökväg | Innehåll |
+|---|---|
+| `Sources/` | Swift-paketets bibliotek och CLI. |
+| `Tests/` | Swift-tester och CLI-relaterade tester. |
+| `App/` | XcodeGen-specifikation, Apple-app och projektgenerering. |
+| `Package.swift` | Swift Package Manager-paket och beroenden. |
+| `Package.resolved` | Låsta Swift-beroenden. |
+| `docs/`, `zensical.toml` | Dokumentation och navigation. |
+| `requirements-docs.txt` | Låsta dokumentationsberoenden. |
+| `.github/` | CI, dokumentation, release-please och Actions Lock. |
 
-## Repository-specific guidance
+## Lokala kontroller
 
-- Keep this file focused on repository facts, conventions, architecture and documentation/tooling requirements. Agent behavior and task execution rules belong in `AGENTS.md`.
+Kör från repositoryts rot:
 
-## Ubuntu toolchain
+```sh
+swift build
+swift test
+python3 Tests/cli_password_prompt_test.py
+```
 
-Linux documentation jobs use ubuntu-latest (Ubuntu 26.04 LTS); keep the floating runner label. The macOS build uses the runner's Xcode and Swift toolchain. Python and virtual-environment packages for the documentation build come from Ubuntu APT and are pinned to major.minor; patch levels and Ubuntu revisions float to matching archive updates. Dependabot has no APT ecosystem.
+På macOS kan app-projektet genereras med XcodeGen:
 
-| Package | Pin | Workflow |
-|---|---|---|
-| python3 | 3.14.* | docs.yml |
-| python3-venv | 3.14.* | docs.yml |
+```sh
+sh App/generate-project.sh
+```
 
-Zensical is the sole PyPI exception: install its complete pinned dependency set from requirements-docs.txt into the ignored .venv-docs/. Do not introduce separate Python managers, downloaded toolchains or other package sources.
+Dokumentation:
+
+```sh
+.venv-docs/bin/zensical build --clean --strict
+```
+
+## Verktyg och beroenden
+
+- Swift-paketets beroenden och versioner definieras i `Package.swift` och låses i `Package.resolved`.
+- SwiftTerm och XcodeGen för appen hanteras via `App/project.yml` och projektets dokumentation.
+- `requirements-docs.txt` styr dokumentationsverktygen.
+- `CHANGELOG.md` hanteras av release-please och redigeras inte manuellt.
