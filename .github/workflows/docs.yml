@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'mkdocs.yml'
+      - 'zensical.toml'
       - 'requirements-docs.txt'
       - 'stylesheets/**'
       - 'assets/**'
@@ -15,7 +15,7 @@ on:
     branches: [main]
     paths:
       - 'docs/**'
-      - 'mkdocs.yml'
+      - 'zensical.toml'
       - 'requirements-docs.txt'
       - 'stylesheets/**'
       - 'assets/**'
@@ -89,7 +89,7 @@ jobs:
           docs_changes="$(jq '[.files[]? | select(
             ((.filename // "") | startswith("docs/")) or
             ((.previous_filename // "") | startswith("docs/")) or
-            .filename == "mkdocs.yml" or .previous_filename == "mkdocs.yml" or
+            .filename == "zensical.toml" or .previous_filename == "zensical.toml" or
             .filename == "requirements-docs.txt" or .previous_filename == "requirements-docs.txt" or
             ((.filename // "") | startswith("stylesheets/")) or
             ((.previous_filename // "") | startswith("stylesheets/")) or
