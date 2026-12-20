@@ -26,7 +26,7 @@ Dependabot updates the root `Package.swift`, the fastlane gems and the workflow 
 
 ## Documentation site
 
-`mkdocs.yml` configures the site. Zensical reads the compatible mkdocs.yml configuration. Install Python and venv from Ubuntu APT, then install the pinned documentation toolchain into .venv-docs/:
+`zensical.toml` configures the site. Install Python and venv from Ubuntu APT, then install the pinned documentation toolchain into .venv-docs/:
 
 ```sh
 sudo apt-get -o Acquire::Retries=3 install --allow-downgrades --yes --no-install-recommends 'python3=3.14.*' 'python3-venv=3.14.*'
