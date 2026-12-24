@@ -1,19 +1,19 @@
-# Security hardening migration
+# Migrering vid säkerhetshärdningen
 
-## Source compatibility
+## Källkodskompatibilitet
 
-The public enums now include `SSHError.knownHostsUnavailable` and `KnownHosts.Verdict.storageFailure`. These additions are source-breaking for consumers with exhaustive switches: add branches for the new cases (or an appropriate default). Treat both as failures to establish host trust; do not accept the host key when persistence fails.
+De publika enum-typerna innehåller nu `SSHError.knownHostsUnavailable` och `KnownHosts.Verdict.storageFailure`. Tilläggen bryter källkoden för användare med uttömmande switch-satser: lägg till grenar för de nya fallen (eller en lämplig default). Behandla båda som att värdförtroendet inte kunde fastställas; acceptera inte värdnyckeln när den inte kan sparas.
 
-`ExternalBinaryError` also gains `invalidBinaryName`, `invalidChecksum` and `downloadTooLarge`. These are source-breaking for exhaustive switches in the same way: handle the new cases, or add a default.
+`ExternalBinaryError` får dessutom `invalidBinaryName`, `invalidChecksum` och `downloadTooLarge`. De bryter uttömmande switch-satser på samma sätt: hantera de nya fallen eller lägg till en default.
 
-## Sync links
+## Synklänkar
 
-Push continues to preserve sync-file symlinks and update their regular targets. Each link must be in a directory owned by the current user with no group or other write permission. Links in untrusted directories now fail instead of authorizing their own targets. Relative targets and link chains are resolved from pinned directory descriptors, with a 40-link limit.
+Push bevarar fortfarande synkfilens symboliska länkar och uppdaterar de vanliga filer de pekar på. Varje länk måste ligga i en katalog som ägs av den aktuella användaren och saknar skrivrättighet för grupp och övriga. Länkar i kataloger som inte är betrodda misslyckas nu i stället för att godkänna sina egna mål. Relativa mål och länkkedjor löses upp från fastlåsta katalogdeskriptorer, med en gräns på 40 länkar.
 
-## Download authentication
+## Autentisering vid nedladdning
 
-Pass a session whose `delegate` implements `URLSessionDelegate` and/or `URLSessionTaskDelegate` challenge callbacks. Both are forwarded on that session's delegate queue with the supplied session identity; task callbacks receive the actual download task. Certificate-pinning policies should inspect the challenge and task request rather than require that the task appears in the supplied session's task list. Per-task delegates installed on unrelated existing tasks cannot configure this new request.
+Skicka in en session vars `delegate` implementerar utmaningsanropen i `URLSessionDelegate` och/eller `URLSessionTaskDelegate`. Båda vidarebefordras på sessionens delegatkö med den angivna sessionens identitet; anrop på uppgiftsnivå får den faktiska nedladdningsuppgiften. Regler för certifikatlåsning bör granska utmaningen och uppgiftens förfrågan i stället för att kräva att uppgiften finns i den angivna sessionens uppgiftslista. Delegater per uppgift som satts på andra, befintliga uppgifter kan inte konfigurera den nya förfrågan.
 
-## PR description compatibility notice
+## Kompatibilitetsnotis för PR-beskrivningen
 
-This change adds public error cases `SSHError.knownHostsUnavailable` and `KnownHosts.Verdict.storageFailure`. Consumers with exhaustive switches must handle the new cases. Host-key persistence failures reject the connection.
+Ändringen lägger till de publika felfallen `SSHError.knownHostsUnavailable` och `KnownHosts.Verdict.storageFailure`. Användare med uttömmande switch-satser måste hantera de nya fallen. Misslyckas lagringen av värdnyckeln avvisas anslutningen.
