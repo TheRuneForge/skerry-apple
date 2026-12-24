@@ -87,4 +87,4 @@ Repositoryts filer definierar inga säkerhets-, beroende- eller hemlighetsskannr
 
 ## Fynd till issues
 
-`.github/workflows/fynd-till-issues.yml` skapar dagligen issues av fynd från code scanning, Dependabot och code quality.
+`.github/workflows/fynd-till-issues.yml` skapar dagligen issues av fynd från code scanning, Dependabot och code quality. Issuen har bara källa, nummer och länk, eftersom repot är publikt.
