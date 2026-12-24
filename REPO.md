@@ -25,7 +25,7 @@ Skerry for Apple platforms är ett SSH- och värdhanteringsprojekt för Apples p
 | `docs/`, `zensical.toml`, `overrides/` | Dokumentation, konfiguration och temaöverskrivningar. |
 | `requirements-docs.txt` | Låsta dokumentationsberoenden. |
 | `release-please-config.json`, `.release-please-manifest.json`, `version.txt` | Konfiguration och version för release-please. |
-| `.github/` | CI, dokumentation, release-please och Actions Lock. |
+| `.github/` | CI, dokumentation, fynd till issues, release-please och Actions Lock. |
 
 ## Lokala kontroller
 
@@ -84,3 +84,7 @@ Repositoryts filer definierar inga säkerhets-, beroende- eller hemlighetsskannr
 - `feat:` ger minor, `fix:` ger patch och `!` eller en `BREAKING CHANGE:`-fotnot ger major. Andra typer är `docs`, `test`, `refactor`, `ci` och `chore`.
 - Dependabot kontrollerar `github-actions`, `swift`, `bundler` och `pip`.
 - `.github/workflows/actions.lock` skapas av `gh actions-lock` och redigeras inte för hand.
+
+## Fynd till issues
+
+`.github/workflows/fynd-till-issues.yml` skapar dagligen issues av fynd från code scanning, Dependabot och code quality.
