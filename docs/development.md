@@ -1,6 +1,6 @@
-# Development
+# Utveckling
 
-## Checks before a push
+## Kontroller före en push
 
 ```sh
 swift build
@@ -8,25 +8,26 @@ swift test
 python3 Tests/cli_password_prompt_test.py
 ```
 
-`.swiftlint.yml` and `.swiftformat` configure the lint and format rules.
+`.swiftlint.yml` och `.swiftformat` konfigurerar reglerna för lintning och formatering.
 
-## Continuous integration
+## Kontinuerlig integration
 
-| Workflow | Runs | What it does |
+| Workflow | Körs vid | Vad det gör |
 | --- | --- | --- |
-| CI (`ci.yml`) | pull requests targeting `main` | Builds and tests the Swift packages and CLI. |
-| Docs (`docs.yml`) | documentation pull requests, `main` | Builds the Zensical site and publishes it to GitHub Pages from `main`. |
-| CodeQL | default setup | Code scanning for Swift, Python, JavaScript, Ruby and Actions. For Swift, autobuild builds the root package, so `SSHCore` and `skerry-cli` are analysed; `App/` and `Tests/` are not (an Xcode build under CodeQL's tracer took over 50 minutes per platform). The Swift job takes about 20 minutes either way, because CodeQL traces the whole build and extracts every dependency that is compiled |
+| CI (`ci.yml`) | pull requests mot `main` | Bygger och testar Swift-paketen och CLI:t. |
+| Dokumentation (`docs.yml`) | pull requests som rör dokumentationen, `main` | Bygger Zensical-sajten och publicerar den på GitHub Pages från `main`. |
+| Fynd till issues (`fynd-till-issues.yml`) | dagligen och manuellt | Skapar issues av fynd från code scanning, Dependabot och code quality. |
+| CodeQL | standardinställningen (default setup) | Kodskanning för Swift, Python, JavaScript, Ruby och Actions. För Swift bygger autobuild rotpaketet, så `SSHCore` och `skerry-cli` analyseras; `App/` och `Tests/` gör det inte (ett Xcode-bygge under CodeQL:s spårare tog över 50 minuter per plattform). Swift-jobbet tar ungefär 20 minuter i båda fallen, eftersom CodeQL spårar hela bygget och extraherar varje beroende som kompileras |
 
-Toolchains on Ubuntu runners are Ubuntu 26.04 packages pinned to their major.minor version (`package=MAJOR.MINOR.*`); action versions and resolved commit SHAs are recorded in `.github/workflows/actions.lock`. See `REPO.md` for Ubuntu toolchain pins and `AGENTS.md` for repository and pull-request rules.
+Verktygskedjorna på Ubuntu-runners är paket från Ubuntu 26.04 låsta till major.minor-version (`package=MAJOR.MINOR.*`); actionversioner och upplösta commit-SHA:er finns i `.github/workflows/actions.lock`. Se `REPO.md` för låsningar av Ubuntus verktygskedja och `AGENTS.md` för repo- och pull request-regler.
 
-## Dependencies
+## Beroenden
 
-Dependabot updates the root `Package.swift`, the fastlane gems and the workflow actions. Zensical is installed from PyPI into the repository-local .venv-docs/; this is the documented exception to the APT-only toolchain rule. SwiftTerm is the exception: it is pinned exactly in `App/project.yml`, which Dependabot cannot read, so bump it there by hand and regenerate the project (`sh App/generate-project.sh`). Do not add a second `Package.swift` for it: CodeQL's Swift autobuild would then build that manifest instead of the package.
+Dependabot uppdaterar `Package.swift` i roten, fastlane-gemmen och workflow-actions. Zensical installeras från PyPI i den repolokala katalogen .venv-docs/; det är det dokumenterade undantaget från regeln om enbart APT för verktygskedjan. SwiftTerm är undantaget: det är låst till en exakt version i `App/project.yml`, som Dependabot inte kan läsa, så höj det för hand där och generera om projektet (`sh App/generate-project.sh`). Lägg inte till en andra `Package.swift` för det: CodeQL:s Swift-autobuild skulle då bygga det manifestet i stället för paketet.
 
-## Documentation site
+## Dokumentationssajten
 
-`zensical.toml` configures the site. Install Python and venv from Ubuntu APT, then install the pinned documentation toolchain into .venv-docs/:
+`zensical.toml` konfigurerar sajten. Installera Python och venv från Ubuntu APT och sedan den låsta dokumentationsverktygskedjan i .venv-docs/:
 
 ```sh
 sudo apt-get -o Acquire::Retries=3 install --allow-downgrades --yes --no-install-recommends 'python3=3.14.*' 'python3-venv=3.14.*'
@@ -35,7 +36,6 @@ sudo apt-get -o Acquire::Retries=3 install --allow-downgrades --yes --no-install
 .venv-docs/bin/zensical build --clean --strict
 ```
 
+## Merge
 
-## Merging
-
-Use squash auto-merge only; there is no merge queue. Keep each pull request in Draft while work is active and complete local validation, code review and security review before marking it Ready. Do not use CI or review bots for debugging, and do not trigger CodeRabbit or another review bot unless the owner explicitly authorizes it. Immediately after marking a validated PR Ready, enable squash auto-merge; GitHub waits for configured checks and required approvals. Never manually merge or weaken protections. See the root `AGENTS.md` for the complete lifecycle rules.
+Använd endast squash med GitHubs auto-merge; ingen merge-kö används. Låt PR:en vara Draft medan arbetet pågår och slutför lokal validering, kodgranskning och säkerhetsgranskning innan den markeras Ready. Använd inte CI eller granskningsbotar för felsökning, och starta inte CodeRabbit eller någon annan granskningsbot utan ägarens uttryckliga godkännande. Aktivera squash auto-merge direkt efter att en validerad PR markerats Ready; GitHub inväntar konfigurerade kontroller och obligatoriska godkännanden. Gör aldrig en manuell merge eller försvaga skydden. Följ rotfilen `AGENTS.md` för hela livscykeln.

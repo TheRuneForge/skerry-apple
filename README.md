@@ -1,20 +1,20 @@
-# Skerry for Apple platforms
+# Skerry för Apples plattformar
 
-An SSH and host-management app for macOS, iOS and tvOS, written in Swift. The SSH transport is pure SwiftNIO code in a library that the app and a command-line client share.
+En app för SSH och värdhantering för macOS, iOS och tvOS, skriven i Swift. SSH-transporten är ren SwiftNIO-kod i ett bibliotek som appen och en kommandoradsklient delar.
 
-| Part | Path | What it is |
+| Del | Sökväg | Vad det är |
 | --- | --- | --- |
-| Core library | `Sources/SSHCore` | SSH shell and exec, SFTP, port forwarding, SOCKS proxy, host and key handling, Telnet, serial, WireGuard profiles, S3 storage, integrations with server software, encrypted sync |
-| Command-line client | `Sources/skerry-cli` | A small client that exercises the core against a real server |
-| Apple app | `App/` | SwiftUI app for iOS and macOS, with a separate tvOS app in `App/TVApp`, built in Xcode with SwiftTerm as the terminal |
-| Tests | `Tests/` | `SSHCoreTests` (XCTest), a CLI password-prompt test and prototype tests |
-| Documentation | `docs/` | The documentation site; repository instructions and technical conventions are kept in the root `AGENTS.md` and `REPO.md` files |
+| Kärnbibliotek | `Sources/SSHCore` | SSH-skal och exec, SFTP, portvidarebefordran, SOCKS-proxy, värd- och nyckelhantering, Telnet, seriell anslutning, WireGuard-profiler, S3-lagring, integrationer med serverprogramvara, krypterad synkning |
+| Kommandoradsklient | `Sources/skerry-cli` | En liten klient som provkör kärnan mot en riktig server |
+| Apple-appen | `App/` | SwiftUI-app för iOS och macOS, med en separat tvOS-app i `App/TVApp`, byggd i Xcode med SwiftTerm som terminal |
+| Tester | `Tests/` | `SSHCoreTests` (XCTest), ett test av CLI:ts lösenordsfråga och prototyptester |
+| Dokumentation | `docs/` | Dokumentationssajten; repoinstruktioner och tekniska konventioner finns i `AGENTS.md` och `REPO.md` i roten |
 
-The Linux, Windows and Android apps live in their own repositories and share no code with this package.
+Apparna för Linux, Windows och Android ligger i egna repon och delar ingen kod med det här paketet.
 
-## Build and test
+## Bygg och testa
 
-Requires Swift 6.1 or newer.
+Kräver Swift 6.1 eller nyare.
 
 ```sh
 swift build
@@ -22,23 +22,23 @@ swift test
 python3 Tests/cli_password_prompt_test.py
 ```
 
-`SSHCore` and `skerry-cli` also build on Linux. The package targets macOS 13 and iOS 16; the app targets iOS 17, macOS 14 and tvOS 17.
+`SSHCore` och `skerry-cli` går även att bygga på Linux. Paketet riktar sig mot macOS 13 och iOS 16; appen mot iOS 17, macOS 14 och tvOS 17.
 
-## Command-line client
+## Kommandoradsklienten
 
 ```sh
-skerry-cli <user@host[:port]> "<command>"
-skerry-cli -L [bindHost:]bindPort:targetHost:targetPort <user@host[:port]>   # local forward
-skerry-cli -R [bindHost:]bindPort:targetHost:targetPort <user@host[:port]>   # remote forward
-skerry-cli -D [bindHost:]bindPort <user@host[:port]>                         # SOCKS5 proxy
-skerry-cli -J <[user@]jumphost[:port]> <user@host[:port]> "<command>"       # ProxyJump
+skerry-cli <användare@värd[:port]> "<kommando>"
+skerry-cli -L [bindvärd:]bindport:målvärd:målport <användare@värd[:port]>   # lokal vidarebefordran
+skerry-cli -R [bindvärd:]bindport:målvärd:målport <användare@värd[:port]>   # fjärrvidarebefordran
+skerry-cli -D [bindvärd:]bindport <användare@värd[:port]>                   # SOCKS5-proxy
+skerry-cli -J <[användare@]hoppvärd[:port]> <användare@värd[:port]> "<kommando>"   # ProxyJump
 ```
 
-A `ProxyJump` line in `~/.ssh/config` is used automatically; `-J` wins when both are set. The password comes from `SKERRY_PASSWORD` or is asked for on the terminal, and an Ed25519 key can be given as a hex seed in `SKERRY_ED25519_HEX`.
+En `ProxyJump`-rad i `~/.ssh/config` används automatiskt; `-J` vinner när båda är satta. Lösenordet hämtas från `SKERRY_PASSWORD` eller efterfrågas i terminalen, och en Ed25519-nyckel kan anges som ett frö i hexformat i `SKERRY_ED25519_HEX`.
 
-## The app
+## Appen
 
-`App/project.yml` is the XcodeGen spec. On a Mac:
+`App/project.yml` är XcodeGen-specifikationen. På en Mac:
 
 ```sh
 brew install xcodegen
@@ -46,16 +46,16 @@ sh App/generate-project.sh
 open App/Skerry.xcodeproj
 ```
 
-Set your own bundle identifier and signing team in `App/project.yml` before running on a device. SwiftTerm is pinned exactly in `App/project.yml` and bumped by hand. `App/fastlane` builds and uploads the iOS and tvOS apps to TestFlight.
+Sätt din egen bundle-identifierare och ditt signeringsteam i `App/project.yml` innan du kör på en enhet. SwiftTerm är låst till en exakt version i `App/project.yml` och höjs för hand. `App/fastlane` bygger och laddar upp iOS- och tvOS-apparna till TestFlight.
 
-## More
+## Mer
 
-- [Get started](docs/getting-started.md)
-- [Architecture](docs/architecture.md): how `SSHCore` is organised
-- [Development](docs/development.md): checks, CI, the documentation site and automation
-- [Security hardening migration](docs/security-migration.md): source-breaking changes for library consumers
+- [Kom igång](docs/getting-started.md)
+- [Arkitektur](docs/architecture.md): hur `SSHCore` är uppbyggt
+- [Utveckling](docs/development.md): kontroller, CI, dokumentationssajten och automatisering
+- [Migrering vid säkerhetshärdningen](docs/security-migration.md): källkodsbrytande ändringar för den som använder biblioteket
 
-## Sponsors & open-source support
+## Sponsorer och stöd till öppen källkod
 
 <p align="center">
   <a href="https://www.coderabbit.ai/oss">
@@ -66,25 +66,25 @@ Set your own bundle identifier and signing team in `App/project.yml` before runn
   </a>
 </p>
 
-<p align="center"><strong>CodeRabbit · Open-source code review support</strong><br>
-AI-powered pull-request reviews through CodeRabbit's open-source program for eligible public repositories.</p>
+<p align="center"><strong>CodeRabbit · Stöd för kodgranskning i öppen källkod</strong><br>
+AI-stödda granskningar av pull requests via CodeRabbits program för öppen källkod för publika repon som uppfyller villkoren.</p>
 
-> **Transparency:** Product access, free plans and eligibility for open-source programs are not the same as direct financial sponsorship. This section does not imply a cash contribution or endorsement unless explicitly stated.
+> **Öppenhet:** Produktåtkomst, gratisplaner och rätt att delta i program för öppen källkod är inte samma sak som direkt ekonomisk sponsring. Avsnittet innebär inget penningbidrag eller godkännande om det inte uttryckligen anges.
 
-### Tools & services
+### Verktyg och tjänster
 
-| Area | Provider | Support or offering |
+| Område | Leverantör | Stöd eller erbjudande |
 | --- | --- | --- |
-| Code review & AI | [DeepSource](https://deepsource.com/pricing/) | Open-source plan for public repositories; AI Review and Autofix are usage-priced. |
-| Code review & AI | [OpenAI / Codex](https://developers.openai.com/community/codex-for-oss) | Codex for Open Source accepts maintainer applications; benefits depend on selection. |
-| Code review & AI | [Anthropic / Claude](https://claude.com/contact-sales/claude-for-oss) | Claude for Open Source offers benefits to selected eligible maintainers. |
-| Security & quality | [Semgrep](https://semgrep.dev/pricing/) | Free Edition for code and supply-chain scanning; plan limits apply. |
-| Security & quality | [Socket](https://socket.dev/use-case/open-source-security) | Open-source dependency risk analysis, with an optional local firewall product. |
-| Security & quality | [SonarSource](https://www.sonarsource.com/open-source/) | SonarQube Cloud open-source offering for eligible projects. |
-| Security & quality | [Mend / Renovate](https://github.com/apps/renovate) | Free Renovate GitHub app for public and private repositories; can also be self-hosted. |
-| Infrastructure | [Cloudflare](https://www.cloudflare.com/lp/project-alexandria/) | Project Alexandria credits for qualifying projects; Workers Builds also has a free-plan allowance. |
-| Infrastructure | [Docker](https://www.docker.com/community/open-source/-application/) | Sponsored Open Source program for eligible projects; approval is required. |
-| Infrastructure & collaboration | [GitHub](https://github.com/) | Hosts the repositories and collaboration tools. GitHub Sponsors is a funding platform, not a sponsorship from GitHub. |
-| Collaboration | [Slack](https://slack.com/pricing) | Free plan for team collaboration; a general free tier, not a dedicated open-source sponsorship. |
+| Kodgranskning och AI | [DeepSource](https://deepsource.com/pricing/) | Plan för öppen källkod för publika repon; AI Review och Autofix debiteras efter användning. |
+| Kodgranskning och AI | [OpenAI / Codex](https://developers.openai.com/community/codex-for-oss) | Codex for Open Source tar emot ansökningar från maintainers; förmånerna beror på urvalet. |
+| Kodgranskning och AI | [Anthropic / Claude](https://claude.com/contact-sales/claude-for-oss) | Claude for Open Source ger förmåner till utvalda maintainers som uppfyller villkoren. |
+| Säkerhet och kvalitet | [Semgrep](https://semgrep.dev/pricing/) | Gratisutgåva för skanning av kod och leveranskedja; planens begränsningar gäller. |
+| Säkerhet och kvalitet | [Socket](https://socket.dev/use-case/open-source-security) | Riskanalys av beroenden i öppen källkod, med en lokal brandväggsprodukt som tillval. |
+| Säkerhet och kvalitet | [SonarSource](https://www.sonarsource.com/open-source/) | SonarQube Clouds erbjudande för öppen källkod till projekt som uppfyller villkoren. |
+| Säkerhet och kvalitet | [Mend / Renovate](https://github.com/apps/renovate) | Renovates kostnadsfria GitHub-app för publika och privata repon; kan även driftas själv. |
+| Infrastruktur | [Cloudflare](https://www.cloudflare.com/lp/project-alexandria/) | Krediter via Project Alexandria för projekt som uppfyller villkoren; Workers Builds har även en kvot i gratisplanen. |
+| Infrastruktur | [Docker](https://www.docker.com/community/open-source/-application/) | Programmet Sponsored Open Source för projekt som uppfyller villkoren; godkännande krävs. |
+| Infrastruktur och samarbete | [GitHub](https://github.com/) | Är värd för repona och samarbetsverktygen. GitHub Sponsors är en finansieringsplattform, inte sponsring från GitHub. |
+| Samarbete | [Slack](https://slack.com/pricing) | Gratisplan för samarbete i team; en allmän gratisnivå, inte särskild sponsring av öppen källkod. |
 
-The tools and offers above are organization-wide acknowledgements; availability, eligibility and limits vary by provider and may change. Not every product is necessarily enabled in every repository.
+Verktygen och erbjudandena ovan är erkännanden för hela organisationen; tillgänglighet, villkor och gränser skiljer sig mellan leverantörerna och kan ändras. Alla produkter är inte nödvändigtvis aktiverade i alla repon.

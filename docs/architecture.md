@@ -1,45 +1,45 @@
-# Architecture
+# Arkitektur
 
-`Package.swift` defines one library, `SSHCore`, and one executable, `skerry-cli`. The SwiftUI app in `App/` depends on the package and adds the terminal view (SwiftTerm), platform storage such as the Keychain, and the cloud sync providers.
+`Package.swift` definierar ett bibliotek, `SSHCore`, och ett körbart program, `skerry-cli`. SwiftUI-appen i `App/` beror på paketet och lägger till terminalvyn (SwiftTerm), plattformslagring som nyckelringen och leverantörerna för molnsynkning.
 
-`SSHCore` and `skerry-cli` use only SwiftNIO, NIOSSH and swift-crypto, so they build on Linux and on Apple platforms. Only `App/` needs Xcode.
+`SSHCore` och `skerry-cli` använder bara SwiftNIO, NIOSSH och swift-crypto, så de går att bygga på Linux och på Apples plattformar. Bara `App/` kräver Xcode.
 
-## SSH transport
+## SSH-transport
 
-- `SSHSession`, `SSHShell`, `ExecHandler`: connect, authenticate, open a shell with a PTY or run a single command.
-- `SSHTypes`, `SSHUserAuth`: where to connect and which credentials to offer.
-- `SSHConfig`, `ConnectionPlanning`: read `~/.ssh/config` (including `ProxyJump`) and turn a host into a connection plan.
-- `HostKeyValidator`, `KnownHosts`: trust on first use. If the known-hosts file cannot be written the connection is rejected (see the [migration notes](security-migration.md)).
-- `GlueHandler`: joins two channels, used for jump hosts and forwarding.
+- `SSHSession`, `SSHShell`, `ExecHandler`: anslut, autentisera, öppna ett skal med en PTY eller kör ett enstaka kommando.
+- `SSHTypes`, `SSHUserAuth`: vart man ska ansluta och vilka uppgifter som erbjuds.
+- `SSHConfig`, `ConnectionPlanning`: läser `~/.ssh/config` (inklusive `ProxyJump`) och gör om en värd till en anslutningsplan.
+- `HostKeyValidator`, `KnownHosts`: förtroende vid första användningen. Om filen med kända värdar inte kan skrivas avvisas anslutningen (se [migreringsanteckningarna](security-migration.md)).
+- `GlueHandler`: kopplar ihop två kanaler, används för hoppvärdar och vidarebefordran.
 
-## Keys and credentials
+## Nycklar och inloggningsuppgifter
 
-`SSHKeyParser`, `KeyManagement`, `OpenSSHCertificate` (CA signature verification), `SSHAgentClient`, `SecureEnclaveKey` (a key that never leaves the Secure Enclave), `BitwardenClient` (reads a password through a local `bw` CLI) and `PrivateFile` (writes files that hold secrets with private permissions).
+`SSHKeyParser`, `KeyManagement`, `OpenSSHCertificate` (verifiering av CA-signatur), `SSHAgentClient`, `SecureEnclaveKey` (en nyckel som aldrig lämnar Secure Enclave), `BitwardenClient` (läser ett lösenord via ett lokalt `bw`-CLI) och `PrivateFile` (skriver filer med hemligheter med privata behörigheter).
 
-## Forwarding
+## Vidarebefordran
 
-`PortForward` (local and remote forwards) and `SOCKSProxy` (SOCKS5 over an SSH session).
+`PortForward` (lokal vidarebefordran och fjärrvidarebefordran) och `SOCKSProxy` (SOCKS5 över en SSH-session).
 
-## Files and storage
+## Filer och lagring
 
-`SFTPProtocol` (SFTP version 3), `SFTPClient`, `SFTPUploadSource` and `ArchiveOperations` for the file browser, and `S3Client` with `S3ConnectionStore` for S3-compatible object storage (Signature Version 4).
+`SFTPProtocol` (SFTP version 3), `SFTPClient`, `SFTPUploadSource` och `ArchiveOperations` för filbläddraren, samt `S3Client` med `S3ConnectionStore` för S3-kompatibel objektlagring (Signature Version 4).
 
-## Other protocols and network tools
+## Andra protokoll och nätverksverktyg
 
-`Telnet` (unencrypted), `Serial`, `WakeOnLan`, `WireGuardConfig` with `WireGuardProfileStore`, `ExternalBinaryFetcher` (downloads and caches a checksummed helper binary such as `wireguard-go`) and `TailscaleStatus` (suggests hosts from `tailscale status --json`).
+`Telnet` (okrypterat), `Serial`, `WakeOnLan`, `WireGuardConfig` med `WireGuardProfileStore`, `ExternalBinaryFetcher` (laddar ned och cachar en checksummerad hjälpbinär som `wireguard-go`) och `TailscaleStatus` (föreslår värdar utifrån `tailscale status --json`).
 
-## Host management
+## Värdhantering
 
-`Host` and `HostStore` (JSON on disk, tag filtering), `Snippet` and `SnippetStore`, `CommandLibrary`, `AppSettings` and `SystemProbe`, which collects dashboard data over SSH without an agent on the server.
+`Host` och `HostStore` (JSON på disk, filtrering på taggar), `Snippet` och `SnippetStore`, `CommandLibrary`, `AppSettings` och `SystemProbe`, som samlar in data till översikten över SSH utan någon agent på servern.
 
-## Server integrations over SSH
+## Serverintegrationer över SSH
 
-Each one builds a command, runs it on the host and parses the output: `DockerService`, `KubernetesService` (`kubectl`), `ProxmoxService` (`qm`, `pct`, `pvesm`), `TrueNASService` (`midclt`), `UnraidService` (`mdcmd`), `GitHubService` (`gh`) and `CloudflareService` (`cloudflared`). `ProcessRunner` runs local subprocesses.
+Var och en bygger ett kommando, kör det på värden och tolkar utdatan: `DockerService`, `KubernetesService` (`kubectl`), `ProxmoxService` (`qm`, `pct`, `pvesm`), `TrueNASService` (`midclt`), `UnraidService` (`mdcmd`), `GitHubService` (`gh`) och `CloudflareService` (`cloudflared`). `ProcessRunner` kör lokala underprocesser.
 
-## Sync
+## Synkning
 
-`SyncEngine` merges host lists using tombstones for deleted entries, `SyncCrypto` encrypts the state on the device before it leaves, and `SyncProvider` is the storage interface. `OAuthPKCE` and `OAuthToken` support the OAuth flows. The Dropbox, Google Drive and OneDrive providers live in `App/`.
+`SyncEngine` slår ihop värdlistor med hjälp av gravstenar för borttagna poster, `SyncCrypto` krypterar tillståndet på enheten innan det lämnar den och `SyncProvider` är lagringsgränssnittet. `OAuthPKCE` och `OAuthToken` stöder OAuth-flödena. Leverantörerna för Dropbox, Google Drive och OneDrive ligger i `App/`.
 
-## The apps
+## Apparna
 
-`App/` is the iOS and macOS SwiftUI app. `App/TVApp` is a separate tvOS target with its own entry point and device-flow sign-in; its sources are excluded from the other targets in `App/project.yml`.
+`App/` är SwiftUI-appen för iOS och macOS. `App/TVApp` är ett separat tvOS-mål med egen startpunkt och inloggning via enhetsflöde; dess källkod är undantagen från de andra målen i `App/project.yml`.

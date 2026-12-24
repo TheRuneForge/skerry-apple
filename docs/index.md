@@ -2,11 +2,11 @@
 template: home.html
 ---
 
-# Skerry for Apple platforms
+# Skerry för Apples plattformar
 
-Skerry is an SSH and host-management app for macOS, iOS and tvOS, written in Swift.
+Skerry är en app för SSH och värdhantering för macOS, iOS och tvOS, skriven i Swift.
 
-- [Get started](getting-started.md): requirements, building and running the tests.
-- [Architecture](architecture.md): how the core library is organised.
-- [Development](development.md): checks, CI and the documentation site.
-- The source is on [GitHub](https://github.com/TheRuneForge/skerry-apple).
+- [Kom igång](getting-started.md): krav, bygge och testkörning.
+- [Arkitektur](architecture.md): hur kärnbiblioteket är uppbyggt.
+- [Utveckling](development.md): kontroller, CI och dokumentationssajten.
+- Källkoden finns på [GitHub](https://github.com/TheRuneForge/skerry-apple).

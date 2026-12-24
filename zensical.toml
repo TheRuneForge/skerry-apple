@@ -1,23 +1,24 @@
 [project]
-site_name = "Skerry for Apple platforms"
-site_description = "An SSH and host-management app for macOS, iOS and tvOS, written in Swift."
+site_name = "Skerry för Apples plattformar"
+site_description = "En app för SSH och värdhantering för macOS, iOS och tvOS, skriven i Swift."
 repo_url = "https://github.com/TheRuneForge/skerry-apple"
 site_dir = "site"
 nav = [
-  { "Home" = "index.md" },
-  { "Get started" = "getting-started.md" },
-  { "Architecture" = "architecture.md" },
-  { "Development" = "development.md" },
-  { "Security migration" = "security-migration.md" },
+  { "Start" = "index.md" },
+  { "Kom igång" = "getting-started.md" },
+  { "Arkitektur" = "architecture.md" },
+  { "Utveckling" = "development.md" },
+  { "Säkerhetsmigrering" = "security-migration.md" },
 ]
 extra_css = ["stylesheets/extra.css"]
 
 [project.extra]
-platform = "Apple platforms"
-tagline = "An SSH and host-management app for macOS, iOS and tvOS, written in Swift."
+platform = "Apples plattformar"
+tagline = "En app för SSH och värdhantering för macOS, iOS och tvOS, skriven i Swift."
 
 [project.theme]
 variant = "classic"
+language = "sv"
 custom_dir = "overrides"
 logo = "assets/skerry.svg"
 favicon = "assets/skerry.svg"
@@ -39,7 +40,7 @@ scheme = "default"
 primary = "indigo"
 accent = "orange"
 toggle.icon = "lucide/sun"
-toggle.name = "Switch to dark mode"
+toggle.name = "Byt till mörkt läge"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
@@ -47,4 +48,4 @@ scheme = "slate"
 primary = "indigo"
 accent = "orange"
 toggle.icon = "lucide/moon"
-toggle.name = "Switch to light mode"
+toggle.name = "Byt till ljust läge"

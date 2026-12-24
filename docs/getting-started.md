@@ -1,22 +1,22 @@
-# Get started
+# Kom igång
 
-## Requirements
+## Krav
 
-Swift 6.1 or newer. The app in `App/` builds only in Xcode; the Xcode project is generated from `App/project.yml` with `App/generate-project.sh` (XcodeGen).
+Swift 6.1 eller nyare. Appen i `App/` går bara att bygga i Xcode; Xcode-projektet genereras från `App/project.yml` med `App/generate-project.sh` (XcodeGen).
 
-## Layout
+## Uppbyggnad
 
-- `Sources/SSHCore` is the core library: SSH shell, SFTP, port forwarding, host store, known hosts, S3-compatible storage, encrypted sync.
-- `Sources/skerry-cli` is a small command-line client built on the library.
-- `App/` is the SwiftUI app.
+- `Sources/SSHCore` är kärnbiblioteket: SSH-skal, SFTP, portvidarebefordran, värdlagring, kända värdar, S3-kompatibel lagring, krypterad synkning.
+- `Sources/skerry-cli` är en liten kommandoradsklient byggd på biblioteket.
+- `App/` är SwiftUI-appen.
 
-## Build and test
+## Bygg och testa
 
 ```sh
 swift build
 swift test
 ```
 
-`SSHCore` and `skerry-cli` also build on Linux. Before running the iOS app on a device, set your own bundle identifier and signing team in `App/project.yml`. Those changes alone are insufficient: for manual signing, also install a development provisioning profile matching your bundle identifier, team, and device, and set the iOS target’s Debug `PROVISIONING_PROFILE_SPECIFIER` to its name. Alternatively, configure automatic signing (`CODE_SIGN_STYLE: Automatic`), set the iOS target’s Release `CODE_SIGN_IDENTITY` to `Apple Development`, remove the manual provisioning profile specifiers for that target, and let Xcode manage signing with your team. Regenerate the Xcode project after updating `App/project.yml`.
+`SSHCore` och `skerry-cli` går även att bygga på Linux. Innan du kör iOS-appen på en enhet sätter du din egen bundle-identifierare och ditt signeringsteam i `App/project.yml`. Det räcker inte ensamt: vid manuell signering måste du också installera en provisioneringsprofil för utveckling som matchar din bundle-identifierare, ditt team och din enhet, och sätta iOS-målets `PROVISIONING_PROFILE_SPECIFIER` för Debug till profilens namn. Alternativt ställer du in automatisk signering (`CODE_SIGN_STYLE: Automatic`), sätter iOS-målets `CODE_SIGN_IDENTITY` för Release till `Apple Development`, tar bort de manuella profilangivelserna för det målet och låter Xcode hantera signeringen med ditt team. Generera om Xcode-projektet efter att du ändrat `App/project.yml`.
 
-Next: [architecture](architecture.md) and [development](development.md).
+Nästa: [arkitektur](architecture.md) och [utveckling](development.md).
